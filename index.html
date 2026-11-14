@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Constellation Trade &amp; Co.</title>
+<meta name="description" content="A trading journal for prop-firm futures traders. Plan the session, log every trade, and see what breaking your rules costs you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one dark landing page. Hero with a live star field, three feature rows, a mock of the stats screen, beta sign-up. */
+:root {
+  color-scheme: dark;
+  --bg: #070a12; --surface: #0d1322; --surface-2: #131b2f; --line: #1f2943;
+  --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977;
+  --accent: #f2b84b; --accent-ink: #1a1203; --win: #3ddc97; --loss: #ff6b6b; --info: #7fb0ff;
+  --display: "Syne", "Trebuchet MS", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+a { color: inherit; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--display); text-decoration: none; }
+.signin { font: 600 14px var(--body); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; }
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+#stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .wrap { position: relative; padding-block: 72px 80px; max-width: 1080px; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 800 clamp(36px, 7vw, 68px)/1.02 var(--display); letter-spacing: -0.02em; margin: 14px 0 18px; max-width: 13ch; text-wrap: balance; }
+.lede { font-size: 18px; color: #c4cce0; max-width: 54ch; margin: 0 0 28px; }
+form.join { display: flex; flex-wrap: wrap; gap: 10px; max-width: 520px; }
+form.join input { flex: 1 1 240px; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; padding: 13px 14px; font: 16px var(--body); }
+form.join button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 13px 20px; font: 700 15px var(--body); cursor: pointer; }
+form.join button:disabled { opacity: 0.6; }
+.formnote { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 1.4em; }
+.formnote.ok { color: var(--win); } .formnote.err { color: var(--loss); }
+input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+section.features { padding-block: 72px; display: flex; flex-direction: column; gap: 56px; }
+.feature { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center; }
+@media (min-width: 820px) { .feature { grid-template-columns: 1fr 1fr; gap: 48px; } .feature.flip > :first-child { order: 2; } }
+.feature h2 { font: 700 clamp(24px, 4vw, 34px)/1.15 var(--display); margin: 8px 0 12px; text-wrap: balance; }
+.feature p { color: #c4cce0; margin: 0; max-width: 48ch; }
+.mock { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mock .tagline { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; display: flex; justify-content: space-between; }
+.pill { font: 600 12px var(--mono); padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; display: inline-block; }
+.pill.stop { color: var(--loss); background: rgba(255, 107, 107, 0.12); }
+.row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos { color: var(--win); } .neg { color: var(--loss); } .mut { color: var(--muted); }
+.bar { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; font-size: 13px; }
+.bar .t { height: 9px; border-radius: 5px; background: var(--surface-2); position: relative; overflow: hidden; }
+.bar .t i { position: absolute; top: 0; bottom: 0; right: 50%; background: var(--loss); border-radius: 5px; }
+.example { font: 500 10px var(--mono); color: var(--accent); border: 1px solid rgba(242, 184, 75, 0.4); border-radius: 999px; padding: 1px 7px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding-block: 0 72px; }
+.step { border-top: 1px solid var(--line); padding-top: 16px; }
+.step b { font: 700 18px var(--display); display: block; margin-bottom: 6px; }
+.step p { margin: 0; color: var(--muted); font-size: 15px; }
+.cta { border-top: 1px solid var(--line); padding-block: 72px; }
+.cta h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 0 0 12px; max-width: 18ch; }
+.cta p { color: #c4cce0; margin: 0 0 24px; max-width: 52ch; }
+footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; padding-block: 24px 32px; }
+@media (prefers-reduced-motion: reduce) { #stars { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation Trade &amp; Co.</a>
+    <a class="signin" href="app.html">Sign in</a>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="eyebrow">Trading journal for prop-firm futures traders</div>
+    <h1>Stop repeating the same trade mistakes.</h1>
+    <p class="lede">Plan the session before the bell, log every trade, and see exactly what breaking your own rules costs you. Built by a trader going through the Combine.</p>
+    <form class="join" id="join-top">
+      <input type="email" id="email-top" required placeholder="you@email.com" aria-label="Email address" autocomplete="email">
+      <button type="submit">Join the free beta</button>
+    </form>
+    <div class="formnote" id="note-top">Free while in beta. No card needed.</div>
+  </div>
+</section>
+
+<section class="features wrap">
+  <div class="feature">
+    <div>
+      <div class="eyebrow">Before the session</div>
+      <h2>A plan that tells you when to stop.</h2>
+      <p>Set your verdict, risk per trade, max trades and daily loss limit. The position sizer tells you if your stop fits your risk before you enter. Hit your limit and the status light says you're done for the day.</p>
+    </div>
+    <div class="mock">
+      <div class="tagline"><span>Today</span><span class="example">Example</span></div>
+      <div><span class="pill stop">Done for the day</span> <span class="mut" style="font-size:14px">Max trades taken (2/2).</span></div>
+      <div class="row"><span>Stop distance</span><span class="num">25 pts</span></div>
+      <div class="row"><span>Contracts at $50 risk</span><span class="num">1 MNQ</span></div>
+      <div class="row"><span>Reward to risk</span><span class="num pos">3.0×</span></div>
+    </div>
+  </div>
+
+  <div class="feature flip">
+    <div>
+      <div class="eyebrow">After the session</div>
+      <h2>Every mistake gets a price tag.</h2>
+      <p>Tag late entries, moved stops and revenge trades as you log them. Your stats add up what each one has cost you, and compare the trades where you followed your plan with the ones where you didn't.</p>
+    </div>
+    <div class="mock">
+      <div class="tagline"><span>Cost of each mistake</span><span class="example">Example</span></div>
+      <div class="bar"><span>Revenge trade</span><span class="t"><i style="width:44%"></i></span><span class="num neg">-$110</span></div>
+      <div class="bar"><span>Late entry</span><span class="t"><i style="width:38%"></i></span><span class="num neg">-$100</span></div>
+      <div class="bar"><span>Chased entry</span><span class="t"><i style="width:20%"></i></span><span class="num neg">-$50</span></div>
+      <div class="row" style="margin-top:4px"><span>Followed plan</span><span class="num pos">+$470</span></div>
+      <div class="row"><span>Broke plan</span><span class="num neg">-$160</span></div>
+    </div>
+  </div>
+
+  <div class="feature">
+    <div>
+      <div class="eyebrow">Over weeks</div>
+      <h2>See your patterns as a sky.</h2>
+      <p>Your trades become stars, grouped by setup. Trades that share a mistake are joined by a line, so the habit costing you money shows up as a shape you can't ignore. Import your history straight from TopstepX.</p>
+    </div>
+    <div class="mock" style="padding:0;overflow:hidden;height:240px;background:#05070d"><canvas id="mini" style="width:100%;height:100%;display:block" aria-label="Example trade sky"></canvas></div>
+  </div>
+</section>
+
+<div class="wrap steps">
+  <div class="step"><b>Plan</b><p>Five minutes before the session: verdict, levels, risk and limits.</p></div>
+  <div class="step"><b>Log</b><p>Add each trade or import from TopstepX. P&amp;L and R are worked out for you.</p></div>
+  <div class="step"><b>Review</b><p>Find the setups that pay and the mistakes that cost, in your own numbers.</p></div>
+</div>
+
+<section class="cta">
+  <div class="wrap">
+    <h2>Join the beta.</h2>
+    <p>The first testers get it free and shape what gets built next. Leave your email and you'll get access as places open.</p>
+    <form class="join" id="join-bottom">
+      <input type="email" id="email-bottom" required placeholder="you@email.com" aria-label="Email address" autocomplete="email">
+      <button type="submit">Join the free beta</button>
+    </form>
+    <div class="formnote" id="note-bottom"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Constellation Trade &amp; Co.</span>
+    <span>A journal and planning tool. Not financial advice, and no trade signals.</span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const configured = window.supabase && window.SUPABASE_URL && !String(window.SUPABASE_URL).startsWith("YOUR");
+const sb = configured ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+
+function wire(formId, inputId, noteId) {
+  const form = document.getElementById(formId), input = document.getElementById(inputId), note = document.getElementById(noteId);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = input.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.className = "formnote err"; note.textContent = "Enter a valid email address."; return; }
+    if (!sb) { note.className = "formnote err"; note.textContent = "Sign-ups open soon. The site isn't connected yet."; return; }
+    const btn = form.querySelector("button"); btn.disabled = true; note.className = "formnote"; note.textContent = "Adding you…";
+    const { error } = await sb.from("waitlist").insert({ email, source: formId });
+    btn.disabled = false;
+    if (!error || error.code === "23505") { note.className = "formnote ok"; note.textContent = "You're on the list. We'll email you when your place opens."; input.value = ""; }
+    else { note.className = "formnote err"; note.textContent = "That didn't go through. Check your connection and try again."; }
+  });
+}
+wire("join-top", "email-top", "note-top");
+wire("join-bottom", "email-bottom", "note-bottom");
+
+// Hero star field: slow drifting stars with faint links between near neighbours.
+(function () {
+  const cv = document.getElementById("stars"), c = cv.getContext("2d");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let W, H, D, pts = [];
+  function size() {
+    D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D;
+    const n = Math.round(W * H / 9000);
+    pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.12, vy: (Math.random() - 0.5) * 0.12, r: Math.random() * 1.4 + 0.3, g: Math.random() < 0.08 }));
+  }
+  new ResizeObserver(size).observe(cv); size();
+  (function frame() {
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+    pts.forEach(p => { p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + H) % H; });
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 110) { c.strokeStyle = `rgba(127,176,255,${0.14 * (1 - d / 110)})`; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+    }
+    pts.forEach(p => { c.fillStyle = p.g ? "#f2b84b" : "rgba(220,230,255,0.75)"; c.beginPath(); c.arc(p.x, p.y, p.g ? p.r + 0.8 : p.r, 0, 6.29); c.fill(); });
+    requestAnimationFrame(frame);
+  })();
+})();
+
+// Mini example sky for the third feature.
+(function () {
+  const cv = document.getElementById("mini"), c = cv.getContext("2d");
+  const groups = [["#f2b84b", -0.9, 0], ["#7fb0ff", 0.9, 0.1], ["#c39bff", 0, -0.8]];
+  let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nodes = []; groups.forEach(([col, gx, gz]) => { for (let i = 0; i < 6; i++) nodes.push({ col, win: r() > 0.45, mis: r() < 0.4, p: [gx + (r() - 0.5) * 0.7, (r() - 0.5) * 0.7, gz + (r() - 0.5) * 0.7] }); });
+  let yaw = 0, W, H, D;
+  function size() { D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; }
+  new ResizeObserver(size).observe(cv); size();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (function frame() {
+    if (!still) yaw += 0.004;
+    c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = "#05070d"; c.fillRect(0, 0, W, H);
+    const q = nodes.map(n => { const x = n.p[0] * Math.cos(yaw) - n.p[2] * Math.sin(yaw), z = n.p[0] * Math.sin(yaw) + n.p[2] * Math.cos(yaw), s = Math.min(W, H) * 0.9 / (z + 3); return { n, x: W / 2 + x * s, y: H / 2 - n.p[1] * s }; });
+    const mis = q.filter(o => o.n.mis);
+    c.strokeStyle = "rgba(255,107,107,0.35)"; mis.forEach((a, i) => { const b = mis[(i + 1) % mis.length]; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); });
+    q.forEach(o => { const col = o.n.win ? "#3ddc97" : "#ff6b6b"; const g = c.createRadialGradient(o.x, o.y, 0, o.x, o.y, 14); g.addColorStop(0, col + "66"); g.addColorStop(1, col + "00"); c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, 14, 0, 6.29); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(o.x, o.y, 2.6, 0, 6.29); c.fill(); c.strokeStyle = o.n.col; c.beginPath(); c.arc(o.x, o.y, 5, 0, 6.29); c.stroke(); });
+    c.fillStyle = "#f2b84b"; c.font = "500 10px 'IBM Plex Mono', monospace"; c.fillText("EXAMPLE", 12, 18);
+    if (!still) requestAnimationFrame(frame);
+  })();
+})();
+</script>
+</body>
+</html>
