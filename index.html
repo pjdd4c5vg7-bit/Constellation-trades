@@ -125,7 +125,7 @@ footer a { color: var(--muted); }
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation</a>
-    <nav class="links" aria-label="Site"><a class="hide-sm" href="learn.html">Learn</a><a class="hide-sm" href="#pricing">Pricing</a><a href="app.html#signin">Sign in</a><a class="cta" href="app.html#signup">Start free</a></nav>
+    <nav class="links" aria-label="Site"><a class="hide-sm" href="lab.html">Strategy Lab</a><a class="hide-sm" href="learn.html">Learn</a><a class="hide-sm" href="#pricing">Pricing</a><a href="app.html#signin">Sign in</a><a class="cta" href="app.html#signup">Start free</a></nav>
   </div>
 </header>
 
@@ -192,7 +192,23 @@ footer a { color: var(--muted); }
 
   <div class="feature flip">
     <div>
-      <div class="eyebrow">4 · Review</div>
+      <div class="eyebrow">4 · Strategy Lab</div>
+      <h2>Find out if your strategy works before you pay for an evaluation.</h2>
+      <p>Describe your rules: the levels you trade, the retest you wait for, your stop, target and time window. They're run candle by candle over years of real 5-minute Nasdaq data, and you see the win rate, expectancy, drawdown and longest losing run. The test is split in two, so you can tell a real edge from rules fitted to the past.</p>
+      <a class="more" href="lab.html">Open the Strategy Lab →</a>
+    </div>
+    <div class="mock">
+      <div class="tagline"><span>Break &amp; retest · NY open</span><span class="example">Example</span></div>
+      <div class="kv"><div><div class="l">Win rate</div><div class="v">41%</div></div><div><div class="l">Expectancy</div><div class="v pos">+0.18R</div></div></div>
+      <div class="mrow"><span>First half / second half</span><span class="num"><span class="pos">+0.21R</span> / <span class="pos">+0.14R</span></span></div>
+      <div class="mrow"><span>Longest losing run</span><span class="num">9</span></div>
+      <div class="mrow"><span>Max drawdown</span><span class="num neg">-$1,240</span></div>
+    </div>
+  </div>
+
+  <div class="feature">
+    <div>
+      <div class="eyebrow">5 · Review</div>
       <h2>See the patterns you can't see trade by trade.</h2>
       <p>A daily P&amp;L calendar, your results by weekday, by hour and by setup, max drawdown, and a 3D sky of your trades where the ones that share a mistake are linked, so the habit costing you money becomes a shape you can't ignore.</p>
     </div>
@@ -231,7 +247,7 @@ footer a { color: var(--muted); }
       </div>
       <div class="tier pro">
         <h3>Pro</h3><div class="price">£20<small> / month</small></div>
-        <ul><li>Trade audit: every trade checked against your plan</li><li>Browser extension with rule warnings on TradingView and Tradovate <span class="soon">Soon</span></li><li>Research library built on published backtests <span class="soon">Soon</span></li></ul>
+        <ul><li>Strategy Lab: test your rules on years of real Nasdaq data</li><li>Trade audit: every trade checked against your plan</li><li>Browser extension with rule warnings on TradingView and Tradovate <span class="soon">Soon</span></li><li>Research library built on published backtests <span class="soon">Soon</span></li></ul>
         <a class="btn primary" href="app.html#upgrade">Go Pro</a>
       </div>
     </div>
@@ -250,6 +266,7 @@ footer a { color: var(--muted); }
     <h2>Good to know</h2>
     <details><summary>Who can see my trades?</summary><p>Only you. Every trade and plan is locked to your account by the database itself, so even a bug in the website couldn't show your data to someone else. We never sell or share it.</p></details>
     <details><summary>Which platforms can I import from?</summary><p>TopstepX, Lucid (through Tradovate or NinjaTrader web), Tradovate, NinjaTrader web and NinjaTrader desktop are recognised automatically. Anything else that exports a CSV works too: you just match the columns once.</p></details>
+    <details><summary>Where does the Strategy Lab's price data come from?</summary><p>Years of 1-minute Nasdaq 100 index prices from Dukascopy's public historical feed, built into 5-minute candles and refreshed every weekday. The index moves almost point for point with NQ and MNQ during the session, but sits at a slightly different price because of the futures premium, so it's results in points and R that matter. Other markets are coming.</p></details>
     <details><summary>Does it tell me what to trade?</summary><p>No. Constellation is a journal and planning tool. It doesn't give signals or financial advice. It holds you to the rules you set yourself and shows you what your own numbers say.</p></details>
     <details><summary>Do I need a computer?</summary><p>No. The journal works on your phone and iPad. Some platforms only offer their export on the desktop version of their site, so on an iPad you may need to tap "Request Desktop Website" in Safari to download your file.</p></details>
     <details><summary>Why do imported trades need reviewing?</summary><p>Your platform's file knows your entries and exits, but not where your stop was, what setup you took or whether you followed your plan. Adding those takes about ten seconds a trade, and it's what lets the audit check your size and reward to risk.</p></details>

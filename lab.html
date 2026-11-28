@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Strategy Lab · Constellation Trade &amp; Co.</title>
+<meta name="description" content="Describe your Nasdaq strategy and test it on years of real 5-minute price history: win rate, expectancy, drawdown, losing streaks and how it holds up out of sample.">
+<meta property="og:title" content="Strategy Lab · test your Nasdaq strategy on real data">
+<meta property="og:description" content="Build your rules, run them on years of 5-minute Nasdaq candles, and see the win rate, expectancy and drawdown before you risk money.">
+<meta property="og:image" content="https://pjdd4c5vg7-bit.github.io/Constellation-trades/og.png">
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: builder (left, 380px) and results (right) from 980px; stacked below.
+   The builder writes the strategy out in plain English as you change it. */
+:root {
+  color-scheme: dark;
+  --bg: #070a12; --surface: #0d1322; --surface-2: #131b2f; --line: #1f2943;
+  --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977;
+  --accent: #f2b84b; --accent-ink: #1a1203; --win: #3ddc97; --loss: #ff6b6b; --info: #7fb0ff; --warn: #ff9f43;
+  --display: "Syne", "Trebuchet MS", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+a { color: inherit; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--display); text-decoration: none; }
+.links { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.links a { font: 600 14px var(--body); text-decoration: none; padding: 7px 12px; border-radius: 999px; color: var(--muted); }
+.links a[aria-current="page"] { color: var(--fg); background: var(--surface-2); }
+.links a.cta { color: var(--accent-ink); background: var(--accent); }
+.intro { padding-block: 26px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 800 clamp(28px, 5vw, 44px)/1.05 var(--display); letter-spacing: -0.02em; margin: 8px 0 8px; }
+.intro p { margin: 0; color: #c4cce0; max-width: 62ch; }
+.databadge { font: 500 12px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; }
+.databadge b { color: var(--win); font-weight: 500; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 18px; padding-bottom: 56px; align-items: start; }
+@media (min-width: 980px) { .grid { grid-template-columns: 390px minmax(0, 1fr); } .builder { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel h2 { font: 700 16px var(--display); margin: 0; }
+.builder { display: flex; flex-direction: column; gap: 12px; }
+.sec { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sec:first-of-type { border-top: 0; padding-top: 0; }
+.sec h3 { font: 500 11px var(--mono); color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+.label { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.wide { grid-column: 1 / -1; }
+input, select, textarea { width: 100%; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font: 14px var(--mono); min-width: 0; }
+select, textarea { font-family: var(--body); }
+textarea { min-height: 64px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+button { font: 600 14px var(--body); border-radius: 9px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+.chipset { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 13px var(--body); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.chip[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 8px 6px; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #c4cce0; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.plain { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #dbe2f1; line-height: 1.55; }
+.plain b { color: var(--accent); font-weight: 600; }
+.results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+#r-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { #r-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.kpi .v { font: 500 21px var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.pos { color: var(--win); } .neg { color: var(--loss); } .mut { color: var(--muted); }
+.verdict { border-radius: 14px; padding: 14px 16px; border: 1px solid var(--line); background: var(--surface); font-size: 15px; color: #dbe2f1; }
+.verdict.good { border-color: rgba(61, 220, 151, .5); } .verdict.bad { border-color: rgba(255, 107, 107, .5); } .verdict.meh { border-color: rgba(255, 159, 67, .5); }
+.verdict b { color: var(--fg); }
+.chart-box { position: relative; }
+canvas { width: 100%; display: block; touch-action: pan-y; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, 0); z-index: 2; }
+.tip b { font: 500 14px var(--mono); display: block; }
+.two { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.b { display: grid; grid-template-columns: 74px minmax(40px, 1fr) 76px; align-items: center; gap: 8px; font-size: 13px; }
+.b .track { height: 14px; position: relative; border-left: 1px solid var(--faint); }
+.b .fill { position: absolute; top: 2px; bottom: 2px; border-radius: 0 4px 4px 0; }
+.b .fill.neg { right: 100%; left: auto; border-radius: 4px 0 0 4px; }
+.b .n { font: 500 12px var(--mono); text-align: right; white-space: nowrap; }
+.b .sub { color: var(--faint); font-size: 11px; display: block; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font: 500 10px var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; padding: 7px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.months td.n { font-size: 12px; padding: 6px 4px; border-radius: 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.empty { text-align: center; color: var(--muted); padding: 40px 16px; border: 1px dashed var(--line); border-radius: 16px; }
+.empty b { display: block; color: var(--fg); font: 700 18px var(--display); margin-bottom: 6px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+details p, details li { color: #c4cce0; font-size: 14px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 30; }
+.lockwall { text-align: center; padding: 36px 18px; border: 1px dashed var(--accent); border-radius: 16px; }
+.saved { display: flex; flex-direction: column; gap: 4px; }
+.saved .it { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.saved .it:last-child { border-bottom: 0; }
+.saved .it button { padding: 4px 10px; font-size: 12px; }
+footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; padding-block: 22px 30px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation</a>
+    <nav class="links" aria-label="Site"><a href="lab.html" aria-current="page">Strategy Lab</a><a href="learn.html">Learn</a><a class="cta" href="app.html">Open journal</a></nav>
+  </div>
+</header>
+
+<div class="wrap intro">
+  <div>
+    <div class="eyebrow">Strategy Lab · Nasdaq</div>
+    <h1>Test your strategy before you risk money on it.</h1>
+    <p>Describe your rules below. They're run candle by candle over years of real 5-minute Nasdaq 100 price history, and you get the win rate, expectancy, drawdown and losing streaks your rules would actually have produced.</p>
+  </div>
+  <span class="databadge" id="databadge">Loading price history…</span>
+</div>
+
+<div class="wrap grid">
+  <aside class="builder">
+    <div class="panel">
+      <div class="sec">
+        <h3>Start from</h3>
+        <div class="chipset" id="presets"></div>
+        <div class="saved" id="saved" hidden></div>
+      </div>
+      <div class="sec">
+        <h3>Your strategy in plain English</h3>
+        <div class="plain" id="plain"></div>
+        <label class="field"><span class="label">Name</span><input id="f-name" type="text" maxlength="60"></label>
+        <label class="field"><span class="label">Your own notes</span><textarea id="f-notes" placeholder="Describe it in your words: what you look for, what makes it an A+ setup, what you avoid."></textarea></label>
+      </div>
+      <div class="sec">
+        <h3>The setup</h3>
+        <label class="field"><span class="label">Setup</span><select id="f-setup">
+          <option value="retest">Break and retest of key levels</option>
+          <option value="orb">Opening range breakout</option>
+          <option value="fade">Rejection at key levels (fade)</option>
+          <option value="ema">Trend pullback to a moving average</option>
+        </select></label>
+        <div class="field" data-for="retest fade"><span class="label">Key levels</span><div class="chipset" id="f-levels"></div></div>
+        <div class="fields">
+          <label class="field" data-for="orb retest fade"><span class="label">Opening range starts</span><input id="f-orStart" type="time"></label>
+          <label class="field" data-for="orb retest fade"><span class="label">Opening range minutes</span><select id="f-orMins"><option>5</option><option>15</option><option>30</option><option>60</option></select></label>
+          <label class="field" data-for="retest fade orb"><span class="label">Close beyond by (pts)</span><input id="f-breakMin" type="number" min="0" step="0.25"></label>
+          <label class="field" data-for="retest orb ema"><span class="label">Retest within (pts)</span><input id="f-retestTol" type="number" min="0" step="0.25"></label>
+          <label class="field" data-for="retest orb"><span class="label">Retest within (candles)</span><input id="f-retestBars" type="number" min="1" step="1"></label>
+          <label class="field" data-for="retest fade"><span class="label">Round numbers every</span><input id="f-roundStep" type="number" min="10" step="10"></label>
+          <label class="field" data-for="ema"><span class="label">Pullback EMA</span><input id="f-emaFast" type="number" min="3" step="1"></label>
+          <label class="field" data-for="ema"><span class="label">Trend EMA</span><input id="f-emaTrend" type="number" min="5" step="1"></label>
+        </div>
+        <label class="check" data-for="orb"><input type="checkbox" id="f-orRetest"> Wait for a retest of the range edge</label>
+        <div class="field"><span class="label">Direction</span><div class="seg" id="f-dir"><button type="button" data-v="both">Both</button><button type="button" data-v="long">Longs only</button><button type="button" data-v="short">Shorts only</button></div></div>
+      </div>
+      <div class="sec">
+        <h3>When</h3>
+        <div class="field"><span class="label">Times are in</span><div class="seg" id="f-tz"><button type="button" data-v="ny">New York time</button><button type="button" data-v="uk">UK time</button></div></div>
+        <div class="fields">
+          <label class="field"><span class="label">Take trades from</span><input id="f-start" type="time"></label>
+          <label class="field"><span class="label">Until</span><input id="f-end" type="time"></label>
+          <label class="field"><span class="label">Close everything by</span><input id="f-exitBy" type="time"></label>
+          <label class="field"><span class="label">Max trades a day</span><input id="f-maxTrades" type="number" min="1" max="20" step="1"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="f-stopAfterLoss"> Done for the day after a loss</label>
+        <label class="check"><input type="checkbox" id="f-stopAfterWin"> Done for the day after a win</label>
+      </div>
+      <div class="sec">
+        <h3>Stop and target</h3>
+        <div class="fields">
+          <label class="field wide"><span class="label">Stop</span><select id="f-stopType">
+            <option value="signal">Beyond the entry candle</option>
+            <option value="level">Beyond the level</option>
+            <option value="range">Other side of the opening range</option>
+            <option value="fixed">Fixed points</option>
+            <option value="atr">Multiple of ATR</option>
+          </select></label>
+          <label class="field" data-stop="signal level range"><span class="label">Buffer (pts)</span><input id="f-stopBuf" type="number" min="0" step="0.25"></label>
+          <label class="field" data-stop="fixed"><span class="label">Stop (pts)</span><input id="f-stopPts" type="number" min="1" step="0.25"></label>
+          <label class="field" data-stop="atr"><span class="label">ATR multiple</span><input id="f-atrMult" type="number" min="0.25" step="0.25"></label>
+          <label class="field"><span class="label">Skip if stop over (pts)</span><input id="f-maxStop" type="number" min="0" step="1" placeholder="no limit"></label>
+          <label class="field wide"><span class="label">Target</span><select id="f-targetType"><option value="r">Multiple of risk (R)</option><option value="pts">Fixed points</option><option value="eod">None: hold to the close-out time</option></select></label>
+          <label class="field" data-target="r"><span class="label">Target (R)</span><input id="f-targetR" type="number" min="0.25" step="0.25"></label>
+          <label class="field" data-target="pts"><span class="label">Target (pts)</span><input id="f-targetPts" type="number" min="1" step="0.25"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="f-be"> Move stop to entry at +1R</label>
+      </div>
+      <div class="sec">
+        <h3>Size and costs</h3>
+        <div class="fields">
+          <label class="field"><span class="label">Contract</span><select id="f-inst"><option value="MNQ">MNQ ($2/pt)</option><option value="NQ">NQ ($20/pt)</option></select></label>
+          <label class="field"><span class="label">Sizing</span><select id="f-sizing"><option value="fixed">Fixed contracts</option><option value="risk">Fixed $ risk</option></select></label>
+          <label class="field" data-size="fixed"><span class="label">Contracts</span><input id="f-contracts" type="number" min="1" step="1"></label>
+          <label class="field" data-size="risk"><span class="label">Risk per trade $</span><input id="f-risk" type="number" min="10" step="10"></label>
+          <label class="field"><span class="label">Fees per contract $</span><input id="f-commission" type="number" min="0" step="0.1"></label>
+          <label class="field"><span class="label">Slippage (ticks)</span><input id="f-slipTicks" type="number" min="0" step="1"></label>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>Test period</h3>
+        <div class="seg" id="f-period"><button type="button" data-v="12">Last 12 months</button><button type="button" data-v="24">2 years</button><button type="button" data-v="all">Everything</button></div>
+      </div>
+      <div class="row" style="position:sticky;bottom:0;background:var(--surface);padding-top:8px">
+        <button type="button" class="primary" id="run" style="flex:1">Run test</button>
+        <button type="button" id="save">Save</button>
+        <button type="button" id="share">Share</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="results" id="results" aria-live="polite">
+    <div class="empty" id="r-empty"><b>Pick a starting point, tweak the rules, run the test.</b>Results appear here: every trade your rules would have taken, and what they added up to.</div>
+    <div id="r-body" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="verdict" id="r-verdict"></div>
+      <div class="kpis" id="r-kpis"></div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h2>Equity curve</h2><span class="note mut" id="r-eqnote" style="font-size:13px"></span></div>
+        <div class="chart-box"><canvas id="r-eq" height="260" aria-label="Cumulative profit and loss of the strategy"></canvas><div class="tip" id="r-tip" hidden></div></div>
+      </div>
+      <div class="panel">
+        <h2>Does it hold up on data it wasn't tuned on?</h2>
+        <p class="mut" style="margin:0;font-size:14px">The test period split in two. If you tweaked the rules until the first part looked good, the second part shows whether that edge is real or just fitted to the past.</p>
+        <div class="kpis" id="r-oos"></div>
+      </div>
+      <div class="two">
+        <div class="panel"><h2>By time of day</h2><div class="bars" id="r-hour"></div></div>
+        <div class="panel"><h2>By weekday</h2><div class="bars" id="r-dow"></div></div>
+      </div>
+      <div class="panel"><h2>By setup</h2><div class="bars" id="r-setup"></div></div>
+      <div class="panel"><h2>Month by month</h2><div class="table-wrap"><table class="months" id="r-months"></table></div></div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h2>Trades</h2><div class="row"><button type="button" id="csv" style="padding:6px 12px;font-size:13px">Download CSV</button></div></div>
+        <div class="table-wrap"><table id="r-trades"></table></div>
+        <button type="button" id="r-more" hidden style="align-self:center">Show more</button>
+      </div>
+      <div class="panel">
+        <h2>Next steps</h2>
+        <div class="row">
+          <a id="to-sim" href="learn.html#simulator"><button type="button" class="primary">Run it through a prop evaluation</button></a>
+          <a href="app.html#live"><button type="button">Trade it with the live session screen</button></a>
+        </div>
+      </div>
+      <details>
+        <summary>How this test works, and its limits</summary>
+        <ul>
+          <li><b>Data:</b> <span id="d-source">Nasdaq 100 5-minute candles.</span> Prices come from the Nasdaq 100 index, which moves almost point for point with NQ and MNQ during the session but sits at a different price (the futures premium). Levels and results in points are what matter here, not the exact price.</li>
+          <li><b>Entries</b> happen at the close of the candle that completes your setup, plus your slippage.</li>
+          <li><b>Exits:</b> from the next candle on, your stop is checked before your target. A candle that touches both counts as a loss, so results lean pessimistic rather than flattering.</li>
+          <li><b>No peeking:</b> the overnight high and low are only used from 09:30 New York time, and the opening range only once it has finished forming.</li>
+          <li><b>Not modelled:</b> news days, partial fills, queue position, and your execution on the day. A strategy that only just breaks even here is likely to lose live.</li>
+          <li>Past results don't guarantee future ones. This is a research tool, not financial advice.</li>
+        </ul>
+      </details>
+    </div>
+    <div class="lockwall" id="lockwall" hidden><h2 style="font:800 24px var(--display);margin:0 0 8px">The Strategy Lab is part of Pro</h2><p class="mut">Test unlimited strategies on years of Nasdaq data.</p><a href="app.html#upgrade"><button type="button" class="primary">Go Pro · £20/month</button></a></div>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Constellation Trade &amp; Co. · <a href="learn.html">Learn</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>
+    <span>Research tool only. Not financial advice. Past results don't predict future ones.</span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="lab-engine.js"></script>
+<script>
+const E = window.LabEngine, $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+const smoney = v => (v > 0 ? "+" : "") + money(v);
+const fR = v => (v > 0 ? "+" : "") + v.toFixed(2) + "R";
+const pct = v => Math.round(v * 100) + "%";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "mut";
+const hm = m => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(((m % 60) + 60) % 60).padStart(2, "0");
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+
+// ---------- presets ----------
+const PRESETS = [
+  { id: "br-ny", label: "Break & retest · NY open", cfg: { name: "Break & retest at the New York open", setup: "retest", tz: "ny", start: "09:45", end: "11:30", exitBy: "15:55", orStart: "09:30", orMins: 15, levels: ["pdh", "pdl", "onh", "onl", "orh", "orl"], retestTol: 2, retestBars: 6, breakMin: 0, stopType: "signal", stopBuf: 2, targetType: "r", targetR: 2, maxTrades: 2, dir: "both" } },
+  { id: "br-ldn", label: "Break & retest · London morning", cfg: { name: "Break & retest in the London morning", setup: "retest", tz: "uk", start: "08:15", end: "09:45", exitBy: "11:00", orStart: "08:00", orMins: 15, levels: ["pdh", "pdl", "pdc", "orh", "orl", "round"], roundStep: 100, retestTol: 2, retestBars: 6, breakMin: 0, stopType: "signal", stopBuf: 2, targetType: "r", targetR: 2, maxTrades: 2, dir: "both" } },
+  { id: "orb", label: "Opening range breakout", cfg: { name: "15-minute opening range breakout", setup: "orb", tz: "ny", start: "09:45", end: "11:00", exitBy: "15:55", orStart: "09:30", orMins: 15, orRetest: false, breakMin: 0, stopType: "range", stopBuf: 0, targetType: "r", targetR: 1.5, maxTrades: 1, dir: "both" } },
+  { id: "ema", label: "Trend pullback · 20 EMA", cfg: { name: "Trend pullback to the 20 EMA", setup: "ema", tz: "ny", start: "09:45", end: "15:00", exitBy: "15:55", emaFast: 20, emaTrend: 50, retestTol: 1, stopType: "signal", stopBuf: 2, targetType: "r", targetR: 2, maxTrades: 3, dir: "both" } },
+  { id: "fade", label: "Fade yesterday's high/low", cfg: { name: "Fade yesterday's high and low", setup: "fade", tz: "ny", start: "09:30", end: "12:00", exitBy: "15:55", levels: ["pdh", "pdl"], breakMin: 0, stopType: "signal", stopBuf: 2, targetType: "r", targetR: 2, maxTrades: 2, dir: "both" } }
+];
+const BASE = Object.assign({}, E.DEFAULTS, { inst: "MNQ", sizing: "fixed", contracts: 1, risk: 100, commission: 1.5, slipTicks: 1, period: "24", stopAfterLoss: false, stopAfterWin: false, be: false, maxStop: 0, notes: "" });
+let cfg = Object.assign({}, BASE, PRESETS[0].cfg), preset = PRESETS[0].id;
+
+// ---------- form binding ----------
+const NUM = ["orMins", "breakMin", "retestTol", "retestBars", "roundStep", "emaFast", "emaTrend", "maxTrades", "stopBuf", "stopPts", "atrMult", "maxStop", "targetR", "targetPts", "contracts", "risk", "commission", "slipTicks"];
+const TXT = ["name", "notes", "setup", "orStart", "start", "end", "exitBy", "stopType", "targetType", "inst", "sizing"];
+const CHK = ["orRetest", "stopAfterLoss", "stopAfterWin", "be"];
+const SEG = ["dir", "tz", "period"];
+function fillForm() {
+  TXT.concat(NUM).forEach(k => { const el = $("f-" + k); if (el) el.value = cfg[k] ?? ""; });
+  if (!cfg.maxStop) $("f-maxStop").value = "";
+  CHK.forEach(k => $("f-" + k).checked = !!cfg[k]);
+  SEG.forEach(k => $("f-" + k).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(cfg[k])))));
+  $("f-levels").innerHTML = Object.entries(E.LEVEL_NAMES).map(([k, n]) => `<button type="button" class="chip" data-k="${k}" aria-pressed="${(cfg.levels || []).includes(k)}">${n}</button>`).join("");
+  $("f-levels").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    const set = new Set(cfg.levels || []); set.has(b.dataset.k) ? set.delete(b.dataset.k) : set.add(b.dataset.k); cfg.levels = [...set];
+    b.setAttribute("aria-pressed", String(set.has(b.dataset.k))); changed();
+  }));
+  $("presets").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === preset)));
+  showFields(); describe();
+}
+function showFields() {
+  document.querySelectorAll("[data-for]").forEach(el => el.hidden = !el.dataset.for.split(" ").includes(cfg.setup));
+  document.querySelectorAll("[data-stop]").forEach(el => el.hidden = !el.dataset.stop.split(" ").includes(cfg.stopType));
+  document.querySelectorAll("[data-target]").forEach(el => el.hidden = el.dataset.target !== cfg.targetType);
+  document.querySelectorAll("[data-size]").forEach(el => el.hidden = el.dataset.size !== cfg.sizing);
+  $("f-stopType").querySelector('[value="range"]').disabled = cfg.setup === "ema";
+}
+TXT.concat(NUM).forEach(k => { const el = $("f-" + k); el && el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+  cfg[k] = NUM.includes(k) ? (el.value === "" ? 0 : Number(el.value)) : el.value;
+  if (k !== "name" && k !== "notes") preset = null;
+  showFields(); changed(k === "name" || k === "notes");
+}); });
+CHK.forEach(k => $("f-" + k).addEventListener("change", e => { cfg[k] = e.target.checked; preset = null; changed(); }));
+SEG.forEach(k => $("f-" + k).querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  cfg[k] = b.dataset.v; $("f-" + k).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); if (k !== "period") preset = null; changed();
+})));
+$("presets").innerHTML = PRESETS.map(p => `<button type="button" class="chip" data-id="${p.id}">${esc(p.label)}</button>`).join("");
+$("presets").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  const p = PRESETS.find(x => x.id === b.dataset.id); preset = p.id;
+  cfg = Object.assign({}, BASE, { inst: cfg.inst, sizing: cfg.sizing, contracts: cfg.contracts, risk: cfg.risk, commission: cfg.commission, slipTicks: cfg.slipTicks, period: cfg.period }, p.cfg);
+  fillForm(); changed();
+}));
+let autoTimer = null, hasRun = false;
+function changed(textOnly) {
+  $("presets").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === preset)));
+  describe();
+  if (hasRun && !textOnly) { clearTimeout(autoTimer); autoTimer = setTimeout(runTest, 350); }
+}
+
+// ---------- plain English ----------
+function describe() {
+  const s = cfg, clock = s.tz === "uk" ? "UK time" : "New York time";
+  const side = { both: "Long or short", long: "Longs only", short: "Shorts only" }[s.dir] || "Long or short";
+  const lvls = (s.levels || []).map(k => E.LEVEL_NAMES[k].toLowerCase().replace("prev day", "previous day")).join(", ").replace(/, ([^,]*)$/, " or $1") || "no levels picked yet";
+  const or = `the ${s.orMins}-minute opening range from ${s.orStart}`;
+  let setup = "";
+  if (s.setup === "retest") setup = `Wait for a 5-minute candle to close beyond the <b>${esc(lvls)}</b>${(s.levels || []).some(k => k === "orh" || k === "orl") ? ` (using ${or})` : ""}. Then wait up to ${s.retestBars} candles for price to come back within ${s.retestTol} pts of the level and close back beyond it. Enter on that close.`;
+  else if (s.setup === "orb") setup = `Mark <b>${or}</b>. Enter when a 5-minute candle closes ${s.breakMin ? s.breakMin + " pts " : ""}beyond it${s.orRetest ? `, then retests the edge within ${s.retestBars} candles and closes back outside` : ""}.`;
+  else if (s.setup === "fade") setup = `When a candle pushes through the <b>${esc(lvls)}</b> but closes back on the other side, enter against the move.`;
+  else setup = `Trade with the trend: for longs, price and the <b>${s.emaFast} EMA above the ${s.emaTrend} EMA</b> (the opposite for shorts). Enter when a candle pulls back to within ${s.retestTol} pts of the ${s.emaFast} EMA and closes back in the trend's direction.`;
+  const stop = { signal: `Stop ${s.stopBuf} pts beyond the entry candle.`, level: `Stop ${s.stopBuf} pts beyond the level.`, range: `Stop ${s.stopBuf ? s.stopBuf + " pts " : ""}beyond the other side of the opening range.`, fixed: `Stop ${s.stopPts} pts away.`, atr: `Stop ${s.atrMult}× the 14-candle ATR away.` }[s.stopType];
+  const tgt = s.targetType === "r" ? `Target <b>${s.targetR}R</b>.` : s.targetType === "pts" ? `Target ${s.targetPts} pts.` : `No target: hold until ${s.exitBy}.`;
+  const lim = `Max ${s.maxTrades} trade${s.maxTrades > 1 ? "s" : ""} a day${s.stopAfterLoss ? ", done after a loss" : ""}${s.stopAfterWin ? ", done after a win" : ""}. Close anything open at ${s.exitBy}.`;
+  const size = s.sizing === "risk" ? `Risk $${s.risk} a trade on ${s.inst}.` : `${s.contracts} ${s.inst}.`;
+  $("plain").innerHTML = `${side}, between <b>${s.start} and ${s.end}</b> ${clock}. ${setup} ${stop}${s.maxStop ? ` Skip it if the stop is over ${s.maxStop} pts.` : ""} ${tgt}${s.be ? " Move the stop to entry at +1R." : ""} ${lim} ${size}`;
+}
+
+// ---------- data ----------
+let INDEX = null; const YEARS = {};
+async function loadIndex() {
+  try {
+    const r = await fetch("data/nasdaq/index.json", { cache: "no-cache" }); if (!r.ok) throw 0;
+    INDEX = await r.json();
+    const f = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    $("databadge").innerHTML = `Nasdaq 100 · 5-min · ${f(INDEX.first)} → <b>${f(INDEX.last)}</b> · ${INDEX.days.toLocaleString()} days`;
+    $("d-source").textContent = INDEX.source + `, from ${f(INDEX.first)} to ${f(INDEX.last)}, updated every weekday.`;
+  } catch (e) { $("databadge").textContent = "Price history is being prepared. Check back shortly."; }
+}
+async function loadDays(period) {
+  if (!INDEX) await loadIndex(); if (!INDEX) return null;
+  const last = new Date(INDEX.last + "T12:00:00Z"), from = period === "all" ? INDEX.first : new Date(last.getTime() - Number(period) * 30.44 * 864e5).toISOString().slice(0, 10);
+  const yrs = INDEX.years.filter(y => y >= +from.slice(0, 4));
+  await Promise.all(yrs.map(async y => { if (!YEARS[y]) { const r = await fetch(`data/nasdaq/${y}.json`); YEARS[y] = (await r.json()).days.map(E.decodeDay); } }));
+  return yrs.flatMap(y => YEARS[y]).filter(d => d.date >= from);
+}
+
+// ---------- run + render ----------
+let last = null, shown = 50;
+async function runTest() {
+  if (locked) return;
+  const btn = $("run"); btn.disabled = true; btn.textContent = "Testing…";
+  const days = await loadDays(cfg.period);
+  btn.disabled = false; btn.textContent = "Run test";
+  if (!days) { toast("Price history isn't ready yet"); return; }
+  const t0 = performance.now(), res = E.run(days, cfg), ms = Math.round(performance.now() - t0);
+  last = { res, days, st: E.stats(res.trades), ms }; hasRun = true; shown = 50;
+  render();
+}
+function render() {
+  const { res, days, st } = last, tr = res.trades;
+  $("r-empty").hidden = true; $("r-body").hidden = false;
+  const range = `${days.length.toLocaleString()} trading days (${days[0]?.date} to ${days[days.length - 1]?.date})`;
+  // verdict
+  const half = Math.floor(tr.length / 2), a = E.stats(tr.slice(0, half)), b = E.stats(tr.slice(half));
+  let v = "meh", txt;
+  if (tr.length < 30) txt = `<b>Only ${tr.length} trades in ${range}.</b> That's too few to tell skill from luck. Loosen the rules or test a longer period.`;
+  else if (st.expR > 0.05 && a.expR > 0 && b.expR > 0) { v = "good"; txt = `<b>Positive in both halves of the test: ${fR(a.expR)} then ${fR(b.expR)} a trade.</b> ${st.n} trades over ${range}. That's a reason to keep testing it, on paper or at small size, not proof it will keep working.`; }
+  else if (st.expR > 0) { txt = `<b>Slightly positive overall (${fR(st.expR)} a trade), but it doesn't hold up in both halves</b> (${fR(a.expR)} then ${fR(b.expR)}). The edge may be fitted to one stretch of the market.`; }
+  else { v = "bad"; txt = `<b>These rules lost money: ${fR(st.expR)} a trade over ${st.n} trades.</b> ${st.winRate < 1 / (1 + Math.max(0.01, st.avgWinR / Math.max(0.01, -st.avgLossR))) ? "The win rate is below what this reward to risk needs." : ""} Try a different stop, target or time window, but watch the second-half result so you don't just fit the past.`; }
+  $("r-verdict").className = "verdict " + v; $("r-verdict").innerHTML = txt;
+  const rr = st.avgLossR ? st.avgWinR / -st.avgLossR : 0;
+  const K = [
+    ["Trades", st.n.toLocaleString(), "", `${(st.n / Math.max(1, days.length)).toFixed(2)} a day · ${pct(st.daysTraded / Math.max(1, days.length))} of days`],
+    ["Win rate", pct(st.winRate), "", `needs ${pct(1 / (1 + (rr || 1)))} at ${rr.toFixed(2)}:1`],
+    ["Expectancy", fR(st.expR), cls(st.expR), `${smoney(st.expUsd)} a trade after costs`],
+    ["Net result", smoney(st.net), cls(st.net), `profit factor ${st.pf === Infinity ? "∞" : st.pf.toFixed(2)}`],
+    ["Max drawdown", money(-st.maxDD), st.maxDD ? "neg" : "", "worst drop from a high"],
+    ["Longest losing run", String(st.worstStreak), "", `losses in a row · best day ${smoney(st.bestDay)}, worst ${smoney(st.worstDay)}`]
+  ];
+  $("r-kpis").innerHTML = K.map(([l, val, c, s]) => `<div class="kpi"><span class="label">${l}</span><span class="v ${c}">${val}</span><span class="s">${s}</span></div>`).join("");
+  $("r-oos").innerHTML = [["First half", a], ["Second half", b]].map(([l, x]) => `<div class="kpi"><span class="label">${l} · ${x.n} trades</span><span class="v ${cls(x.expR)}">${fR(x.expR)}</span><span class="s">${pct(x.winRate)} win rate · ${smoney(x.net)}</span></div>`).join("");
+  $("r-eqnote").textContent = `${res.cfg.inst} · ${res.cfg.sizing === "risk" ? "$" + res.cfg.risk + " risk" : res.cfg.contracts + " contract" + (res.cfg.contracts > 1 ? "s" : "")} · tested in ${last.ms} ms`;
+  drawEq();
+  // breakdowns
+  const group = (key, order, label) => { const g = {}; tr.forEach(x => { const k = key(x); (g[k] = g[k] || []).push(x); }); return (order || Object.keys(g).sort()).filter(k => g[k]).map(k => { const s = E.stats(g[k]); return { label: label ? label(k) : k, sub: `${s.n} · ${pct(s.winRate)} win`, v: s.net, r: s.expR }; }); };
+  bars($("r-hour"), group(x => Math.floor(x.t / 60), null, k => String(k).padStart(2, "0") + ":00").sort((p, q) => p.label.localeCompare(q.label)));
+  bars($("r-dow"), group(x => x.dow, ["1", "2", "3", "4", "5"], k => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][k]));
+  bars($("r-setup"), group(x => x.setup).sort((p, q) => q.v - p.v));
+  // months
+  const months = {}; tr.forEach(x => { const k = x.date.slice(0, 7); months[k] = (months[k] || 0) + x.pnl; });
+  const years = [...new Set(Object.keys(months).map(k => k.slice(0, 4)))].sort().reverse(), mx = Math.max(1, ...Object.values(months).map(Math.abs));
+  $("r-months").innerHTML = `<thead><tr><th>Year</th>${["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map(m => `<th class="n">${m}</th>`).join("")}<th class="n">Total</th></tr></thead><tbody>${years.map(y => {
+    let tot = 0; const cells = Array.from({ length: 12 }, (_, i) => { const k = `${y}-${String(i + 1).padStart(2, "0")}`, v = months[k]; if (v == null) return `<td class="n mut">·</td>`; tot += v; const al = (0.12 + 0.5 * Math.abs(v) / mx).toFixed(2); return `<td class="n" title="${k}: ${smoney(v)}" style="background:rgba(${v >= 0 ? "61,220,151" : "255,107,107"},${al})">${Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v)}</td>`; }).join("");
+    return `<tr><td>${y}</td>${cells}<td class="n ${cls(tot)}">${smoney(tot)}</td></tr>`; }).join("")}</tbody>`;
+  renderTrades();
+  // prop simulator link
+  const p = new URLSearchParams({ wr: Math.round(st.winRate * 100), rr: (Math.round(rr * 10) / 10 || 1), risk: Math.round(st.avgRisk || 100), tpd: Math.max(1, Math.round(st.n / Math.max(1, st.daysTraded))) });
+  $("to-sim").href = "learn.html?" + p + "#simulator";
+}
+function bars(el, rows) {
+  const mx = Math.max(1, ...rows.map(r => Math.abs(r.v)));
+  el.innerHTML = rows.length ? rows.map(r => `<div class="b"><span>${esc(r.label)}<span class="sub">${esc(r.sub)}</span></span><div class="track"><div class="fill ${r.v < 0 ? "neg" : ""}" style="${r.v < 0 ? "right:auto;left:0;" : ""}width:${(Math.abs(r.v) / mx * 100).toFixed(1)}%;background:${r.v >= 0 ? "var(--win)" : "var(--loss)"}"></div></div><span class="n ${cls(r.v)}">${smoney(r.v)}<span class="sub">${fR(r.r)}</span></span></div>`).join("") : `<span class="mut">No trades.</span>`;
+}
+function renderTrades() {
+  const tr = [...last.res.trades].reverse();
+  $("r-trades").innerHTML = `<thead><tr><th>Date</th><th>Time</th><th>Side</th><th>Setup</th><th class="n">Entry</th><th class="n">Exit</th><th>Exit</th><th class="n">R</th><th class="n">P&amp;L</th></tr></thead><tbody>${tr.slice(0, shown).map(x => `<tr><td>${x.date}</td><td class="mut">${hm(x.t)}</td><td>${x.dir > 0 ? "Long" : "Short"}</td><td>${esc(x.setup)}</td><td class="n">${x.entry.toFixed(2)}</td><td class="n">${x.exit.toFixed(2)}</td><td class="mut">${x.why}</td><td class="n ${cls(x.r)}">${fR(x.r)}</td><td class="n ${cls(x.pnl)}">${smoney(x.pnl)}</td></tr>`).join("")}</tbody>`;
+  $("r-more").hidden = tr.length <= shown; $("r-more").textContent = `Show more (${tr.length - shown} left)`;
+}
+$("r-more").addEventListener("click", () => { shown += 200; renderTrades(); });
+let eqGeo = null;
+function drawEq() {
+  const cv = $("r-eq"); if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const D = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = +cv.dataset.h; cv.style.height = H + "px"; cv.width = W * D; cv.height = H * D;
+  const c = cv.getContext("2d"); c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); c.font = "11px 'IBM Plex Mono', monospace";
+  const tr = last.res.trades, pts = [0]; let eq = 0; tr.forEach(x => { eq += x.pnl; pts.push(eq); });
+  const L = 58, R = 10, T = 12, B = 24, mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), span = mx - mn || 1;
+  const X = i => L + i / Math.max(1, pts.length - 1) * (W - L - R), Y = v => T + (1 - (v - mn) / span) * (H - T - B);
+  c.strokeStyle = "#1f2943"; c.fillStyle = "#8a94ab"; c.textAlign = "right"; c.textBaseline = "middle";
+  [mn, (mn + mx) / 2, mx].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(money(v), L - 6, Y(v)); });
+  c.strokeStyle = "#4f5977"; c.beginPath(); c.moveTo(L, Y(0)); c.lineTo(W - R, Y(0)); c.stroke();
+  if (tr.length) { c.textAlign = "left"; c.textBaseline = "top"; c.fillText(tr[0].date, L, H - B + 6); c.textAlign = "right"; c.fillText(tr[tr.length - 1].date, W - R, H - B + 6); }
+  const g = c.createLinearGradient(0, T, 0, H - B); g.addColorStop(0, eq >= 0 ? "rgba(61,220,151,.22)" : "rgba(255,107,107,.22)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.lineTo(X(pts.length - 1), Y(mn)); c.lineTo(X(0), Y(mn)); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.strokeStyle = eq >= 0 ? "#3ddc97" : "#ff6b6b"; c.lineWidth = 2; c.stroke(); c.lineWidth = 1;
+  eqGeo = { X, Y, L, R, W, pts };
+}
+$("r-eq").addEventListener("pointermove", e => {
+  if (!eqGeo || !last) return; const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, g = eqGeo;
+  const i = Math.max(1, Math.min(g.pts.length - 1, Math.round((x - g.L) / (g.W - g.L - g.R) * (g.pts.length - 1)))), t = last.res.trades[i - 1]; if (!t) return;
+  const tip = $("r-tip"); tip.hidden = false; tip.style.left = g.X(i) + "px"; tip.style.top = "4px";
+  tip.innerHTML = `<b class="${cls(g.pts[i])}">${smoney(g.pts[i])}</b>trade ${i} · ${t.date} · ${t.dir > 0 ? "long" : "short"} ${fR(t.r)}`;
+});
+$("r-eq").addEventListener("pointerleave", () => $("r-tip").hidden = true);
+addEventListener("resize", () => { if (last) drawEq(); });
+$("run").addEventListener("click", runTest);
+$("csv").addEventListener("click", () => {
+  if (!last) return;
+  const rows = [["date", "time", "side", "setup", "entry", "stop", "target", "exit", "exit_reason", "contracts", "points", "r", "pnl_usd"]].concat(last.res.trades.map(x => [x.date, hm(x.t), x.dir > 0 ? "long" : "short", x.setup, x.entry, x.stop, x.target ?? "", x.exit, x.why, x.qty, x.pts.toFixed(2), x.r.toFixed(3), x.pnl.toFixed(2)]));
+  const blob = new Blob([rows.map(r => r.map(v => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = (cfg.name || "strategy").replace(/[^\w-]+/g, "-").toLowerCase() + "-backtest.csv"; a.click();
+});
+
+// ---------- save, share, load ----------
+const configured = window.supabase && window.SUPABASE_URL && !String(window.SUPABASE_URL).startsWith("YOUR");
+const sb = configured ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+let userId = null, saved = [];
+const strip = c => { const o = {}; Object.keys(BASE).concat(["levels", "period"]).forEach(k => { if (c[k] !== undefined) o[k] = c[k]; }); return o; };
+function localSaved() { try { return JSON.parse(localStorage.getItem("ct-strategies") || "[]"); } catch (e) { return []; } }
+function renderSaved() {
+  const box = $("saved"); box.hidden = !saved.length;
+  box.innerHTML = `<span class="label" style="margin-top:6px">Your saved strategies</span>` + saved.map(s => `<div class="it"><span>${esc(s.data.name || "Untitled")}</span><span class="row"><button type="button" data-load="${esc(s.id)}">Load</button><button type="button" data-del="${esc(s.id)}" aria-label="Delete">✕</button></span></div>`).join("");
+  box.querySelectorAll("[data-load]").forEach(b => b.addEventListener("click", () => { const s = saved.find(x => x.id === b.dataset.load); cfg = Object.assign({}, BASE, s.data); cfg._id = s.id; preset = null; fillForm(); runTest(); }));
+  box.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", async () => {
+    saved = saved.filter(x => x.id !== b.dataset.del);
+    if (userId) await sb.from("strategies").delete().eq("id", b.dataset.del); else try { localStorage.setItem("ct-strategies", JSON.stringify(saved)); } catch (e) {}
+    renderSaved();
+  }));
+}
+$("save").addEventListener("click", async () => {
+  const id = cfg._id || "s-" + Date.now().toString(36); cfg._id = id;
+  const data = strip(cfg), item = { id, data }, i = saved.findIndex(x => x.id === id);
+  if (i >= 0) saved[i] = item; else saved.unshift(item);
+  if (userId) { const { error } = await sb.from("strategies").upsert({ user_id: userId, id, data, updated_at: new Date().toISOString() }); toast(error ? "Couldn't save. Try again." : "Saved to your account"); }
+  else { try { localStorage.setItem("ct-strategies", JSON.stringify(saved)); } catch (e) {} toast("Saved on this device. Sign in to keep it in your account."); }
+  renderSaved();
+});
+$("share").addEventListener("click", async () => {
+  const url = location.origin + location.pathname + "#s=" + btoa(unescape(encodeURIComponent(JSON.stringify(strip(cfg)))));
+  try { if (navigator.share) await navigator.share({ title: cfg.name, text: "My Nasdaq strategy, tested on real data", url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } }
+  catch (e) { try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (e2) { prompt("Copy this link", url); } }
+});
+function fromHash() {
+  const m = /#s=([^&]+)/.exec(location.hash); if (!m) return false;
+  try { cfg = Object.assign({}, BASE, JSON.parse(decodeURIComponent(escape(atob(m[1]))))); preset = null; return true; } catch (e) { return false; }
+}
+
+// ---------- access (Pro; open during the beta) ----------
+let locked = false;
+(async function init() {
+  const shared = fromHash();
+  fillForm(); loadIndex();
+  saved = localSaved(); renderSaved();
+  if (sb) {
+    try {
+      const { data } = await sb.auth.getSession(); userId = data.session?.user?.id || null;
+      if (userId) {
+        const { data: rows } = await sb.from("strategies").select("id,data").order("updated_at", { ascending: false });
+        if (rows) { saved = rows; renderSaved(); }
+        if (!window.BETA_ALL_ACCESS) { const { data: sub } = await sb.from("subscriptions").select("status").maybeSingle(); locked = !sub || !["active", "trialing"].includes(sub.status); }
+      } else if (!window.BETA_ALL_ACCESS) locked = true;
+    } catch (e) {}
+  }
+  if (locked) { $("lockwall").hidden = false; $("r-empty").hidden = true; $("run").disabled = true; return; }
+  if (shared) runTest();
+})();
+</script>
+</body>
+</html>
