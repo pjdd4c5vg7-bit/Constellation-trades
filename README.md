@@ -6,8 +6,11 @@ A trading journal for prop-firm futures traders: plan the session, log every tra
 
 | File | What it is |
 |---|---|
-| `index.html` | The landing page, with the beta waitlist sign-up |
-| `app.html` | The journal: sign-in, Today, Journal (with TopstepX import), Stats, Sky |
+| `index.html` | The landing page: sign-up, demo, quick pass simulator, pricing, FAQ |
+| `learn.html` | Free lessons: expectancy, prop evaluation simulator, losing streaks, sizing |
+| `privacy.html`, `terms.html` | Privacy policy and terms of use (set `CONTACT_EMAIL` in `config.js`) |
+| `favicon.svg`, `og.png` | Browser icon and the preview image shown when the link is shared |
+| `app.html` | The journal: sign-up, Today, Journal (imports + review), Stats, Audit, Sky |
 | `config.js` | Your Supabase address and public key |
 | `schema.sql` | The database tables and the privacy rules that keep every trader's data their own |
 | `supabase/functions/stripe-webhook/index.ts` | Tells Supabase who has paid for Pro, using Stripe's webhook |

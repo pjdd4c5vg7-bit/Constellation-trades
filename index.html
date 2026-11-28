@@ -3,68 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Constellation Trade &amp; Co.</title>
-<meta name="description" content="A trading journal for prop-firm futures traders. Plan the session, log every trade, and see what breaking your rules costs you.">
+<title>Constellation Trade &amp; Co. · The trading journal that audits every trade</title>
+<meta name="description" content="A trading journal for prop-firm futures traders. Import from TopstepX, Lucid, Tradovate or NinjaTrader, get every trade checked against your own plan, and see what breaking your rules costs you. Free to start.">
+<meta property="og:title" content="Constellation · Stop repeating the same trade mistakes">
+<meta property="og:description" content="Import your trades, get every one checked against your own plan, and see what breaking your rules costs you. Free journal for prop-firm futures traders.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pjdd4c5vg7-bit.github.io/Constellation-trades/">
+<meta property="og:image" content="https://pjdd4c5vg7-bit.github.io/Constellation-trades/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: one dark landing page. Hero with a live star field, three feature rows, a mock of the stats screen, beta sign-up. */
+/* Layout: dark one-pager. Hero with live star field and two CTAs, platform strip, four feature rows with
+   product mocks, a free-simulator teaser, pricing, FAQ, closing CTA. */
 :root {
   color-scheme: dark;
   --bg: #070a12; --surface: #0d1322; --surface-2: #131b2f; --line: #1f2943;
   --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977;
-  --accent: #f2b84b; --accent-ink: #1a1203; --win: #3ddc97; --loss: #ff6b6b; --info: #7fb0ff;
+  --accent: #f2b84b; --accent-ink: #1a1203; --win: #3ddc97; --loss: #ff6b6b; --info: #7fb0ff; --warn: #ff9f43;
   --display: "Syne", "Trebuchet MS", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
 .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 a { color: inherit; }
-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--display); text-decoration: none; }
-.signin { font: 600 14px var(--body); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; }
+.links { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.links a { font: 600 14px var(--body); text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); }
+.links a:hover { color: var(--fg); }
+.links a.cta { color: var(--accent-ink); background: var(--accent); }
+@media (max-width: 520px) { .links a.hide-sm { display: none; } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; border-radius: 10px; padding: 13px 20px; font: 700 15px var(--body); border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
 #stars { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero .wrap { position: relative; padding-block: 72px 80px; max-width: 1080px; }
+.hero .wrap { position: relative; padding-block: 64px 72px; }
 .eyebrow { font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
-h1 { font: 800 clamp(36px, 7vw, 68px)/1.02 var(--display); letter-spacing: -0.02em; margin: 14px 0 18px; max-width: 13ch; text-wrap: balance; }
-.lede { font-size: 18px; color: #c4cce0; max-width: 54ch; margin: 0 0 28px; }
-form.join { display: flex; flex-wrap: wrap; gap: 10px; max-width: 520px; }
-form.join input { flex: 1 1 240px; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; padding: 13px 14px; font: 16px var(--body); }
-form.join button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 13px 20px; font: 700 15px var(--body); cursor: pointer; }
-form.join button:disabled { opacity: 0.6; }
-.formnote { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 1.4em; }
-.formnote.ok { color: var(--win); } .formnote.err { color: var(--loss); }
-input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-section.features { padding-block: 72px; display: flex; flex-direction: column; gap: 56px; }
-.feature { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center; }
+h1 { font: 800 clamp(38px, 7vw, 70px)/1.02 var(--display); letter-spacing: -0.02em; margin: 14px 0 18px; max-width: 13ch; text-wrap: balance; }
+.lede { font-size: 18px; color: #c4cce0; max-width: 56ch; margin: 0 0 28px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.fine { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.strip { border-bottom: 1px solid var(--line); }
+.strip .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding-block: 18px; font-size: 14px; color: var(--muted); }
+.strip b { color: var(--fg); font-weight: 600; }
+section.features { padding-block: 72px; display: flex; flex-direction: column; gap: 64px; }
+.feature { display: grid; grid-template-columns: 1fr; gap: 22px; align-items: center; }
 @media (min-width: 820px) { .feature { grid-template-columns: 1fr 1fr; gap: 48px; } .feature.flip > :first-child { order: 2; } }
 .feature h2 { font: 700 clamp(24px, 4vw, 34px)/1.15 var(--display); margin: 8px 0 12px; text-wrap: balance; }
 .feature p { color: #c4cce0; margin: 0; max-width: 48ch; }
-.mock { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.feature .more { display: inline-block; margin-top: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.mock { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .mock .tagline { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; display: flex; justify-content: space-between; }
+.example { font: 500 10px var(--mono); color: var(--accent); border: 1px solid rgba(242, 184, 75, 0.4); border-radius: 999px; padding: 1px 7px; }
 .pill { font: 600 12px var(--mono); padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; display: inline-block; }
 .pill.stop { color: var(--loss); background: rgba(255, 107, 107, 0.12); }
-.row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.row:last-child { border-bottom: 0; }
+.mrow { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.mrow:last-child { border-bottom: 0; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pos { color: var(--win); } .neg { color: var(--loss); } .mut { color: var(--muted); }
-.bar { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; font-size: 13px; }
-.bar .t { height: 9px; border-radius: 5px; background: var(--surface-2); position: relative; overflow: hidden; }
-.bar .t i { position: absolute; top: 0; bottom: 0; right: 50%; background: var(--loss); border-radius: 5px; }
-.example { font: 500 10px var(--mono); color: var(--accent); border: 1px solid rgba(242, 184, 75, 0.4); border-radius: 999px; padding: 1px 7px; }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding-block: 0 72px; }
-.step { border-top: 1px solid var(--line); padding-top: 16px; }
-.step b { font: 700 18px var(--display); display: block; margin-bottom: 6px; }
-.step p { margin: 0; color: var(--muted); font-size: 15px; }
-.cta { border-top: 1px solid var(--line); padding-block: 72px; }
-.cta h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 0 0 12px; max-width: 18ch; }
-.cta p { color: #c4cce0; margin: 0 0 24px; max-width: 52ch; }
-.pricing { border-top: 1px solid var(--line); padding-block: 72px; }
-.pricing h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 0 0 28px; }
+.tag { font: 500 11px var(--body); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 107, 107, 0.35); color: var(--loss); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 12px var(--body); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.drop { border: 1.5px dashed var(--line); border-radius: 12px; padding: 16px; text-align: center; font-size: 13px; color: var(--muted); }
+.drop b { display: block; color: var(--accent); font-size: 15px; }
+.kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.kv > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.kv .l { font: 500 10px var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.kv .v { font: 500 20px var(--mono); }
+.sim { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(127, 176, 255, 0.04), transparent); }
+.sim .wrap { padding-block: 64px; display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; }
+@media (min-width: 820px) { .sim .wrap { grid-template-columns: 1.1fr 0.9fr; } }
+.sim h2 { font: 800 clamp(26px, 4.5vw, 40px)/1.1 var(--display); margin: 8px 0 12px; text-wrap: balance; }
+.sim p { color: #c4cce0; margin: 0 0 20px; max-width: 50ch; }
+.simbox { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.simbox .big { font: 500 56px/1 var(--mono); }
+.simbox label { display: grid; grid-template-columns: 112px 1fr 56px; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.simbox input[type=range] { width: 100%; accent-color: var(--accent); }
+.simbox output { font: 500 14px var(--mono); color: var(--fg); min-width: 64px; text-align: right; }
+.bar { display: flex; height: 10px; gap: 2px; border-radius: 5px; overflow: hidden; }
+.bar i { display: block; }
+.pricing { padding-block: 72px; }
+.pricing h2, .faq h2, .cta h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 8px 0 28px; max-width: 20ch; }
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .tier { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
 .tier.pro { border-color: rgba(242, 184, 75, 0.55); }
@@ -72,18 +100,32 @@ section.features { padding-block: 72px; display: flex; flex-direction: column; g
 .tier .price { font: 500 32px var(--mono); } .tier .price small { font-size: 14px; color: var(--muted); }
 .tier ul { margin: 0; padding-left: 18px; color: #c4cce0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
 .soon { font: 500 10px var(--mono); color: var(--info); border: 1px solid rgba(127, 176, 255, 0.4); border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
-.tier a.btn { margin-top: auto; text-align: center; text-decoration: none; border-radius: 10px; padding: 12px 18px; font: 700 15px var(--body); border: 1px solid var(--line); }
-.tier.pro a.btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tier .btn { margin-top: auto; }
+form.join { display: flex; flex-wrap: wrap; gap: 8px; max-width: 480px; margin-top: 18px; }
+form.join input { flex: 1 1 220px; min-width: 0; background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); border-radius: 10px; padding: 11px 12px; font: 15px var(--body); }
+form.join button { padding: 11px 16px; }
+.formnote { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 1.4em; }
+.formnote.ok { color: var(--win); } .formnote.err { color: var(--loss); }
+.faq { border-top: 1px solid var(--line); padding-block: 72px; }
+.faq details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.faq summary { cursor: pointer; font: 600 17px var(--body); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--accent); font: 500 20px var(--mono); line-height: 1; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { color: #c4cce0; margin: 10px 0 0; max-width: 70ch; }
+.cta { border-top: 1px solid var(--line); padding-block: 72px; }
+.cta p { color: #c4cce0; margin: 0 0 24px; max-width: 52ch; }
 footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; padding-block: 24px 32px; }
-@media (prefers-reduced-motion: reduce) { #stars { display: none; } }
+footer a { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { #stars { display: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<header>
+<header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation Trade &amp; Co.</a>
-    <span style="display:flex;gap:8px;align-items:center"><a class="signin" href="#pricing" style="border:0">Pricing</a><a class="signin" href="app.html">Sign in</a></span>
+    <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation</a>
+    <nav class="links" aria-label="Site"><a class="hide-sm" href="learn.html">Learn</a><a class="hide-sm" href="#pricing">Pricing</a><a href="app.html#signin">Sign in</a><a class="cta" href="app.html#signup">Start free</a></nav>
   </div>
 </header>
 
@@ -92,62 +134,87 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div class="wrap">
     <div class="eyebrow">Trading journal for prop-firm futures traders</div>
     <h1>Stop repeating the same trade mistakes.</h1>
-    <p class="lede">Plan the session before the bell, log every trade, and see exactly what breaking your own rules costs you. Built by a trader going through the Combine.</p>
-    <form class="join" id="join-top">
-      <input type="email" id="email-top" required placeholder="you@email.com" aria-label="Email address" autocomplete="email">
-      <button type="submit">Join the free beta</button>
-    </form>
-    <div class="formnote" id="note-top">Free while in beta. No card needed.</div>
+    <p class="lede">Import your trades, get every one checked against your own plan, and see exactly what breaking your rules costs you. Built by a trader going through prop evaluations himself.</p>
+    <div class="ctas"><a class="btn primary" href="app.html#signup">Start your free journal</a><a class="btn" href="app.html?demo=1">Try it with example trades</a></div>
+    <div class="fine">Free journal. No card needed. Works on phone, iPad and desktop.</div>
   </div>
 </section>
+
+<div class="strip"><div class="wrap"><span>Imports from</span><b>TopstepX</b><b>Lucid</b><b>Tradovate</b><b>NinjaTrader</b><span>· or any CSV</span></div></div>
 
 <section class="features wrap">
   <div class="feature">
     <div>
-      <div class="eyebrow">Before the session</div>
-      <h2>A plan that tells you when to stop.</h2>
-      <p>Set your verdict, risk per trade, max trades and daily loss limit. The position sizer tells you if your stop fits your risk before you enter. Hit your limit and the status light says you're done for the day.</p>
+      <div class="eyebrow">1 · Import</div>
+      <h2>Your whole history in about a minute.</h2>
+      <p>Pick your platform and follow three short steps to download your trades. Drop the file in and the format is recognised for you. Duplicates are skipped, so you can import every week without thinking about it.</p>
     </div>
     <div class="mock">
-      <div class="tagline"><span>Today</span><span class="example">Example</span></div>
-      <div><span class="pill stop">Done for the day</span> <span class="mut" style="font-size:14px">Max trades taken (2/2).</span></div>
-      <div class="row"><span>Stop distance</span><span class="num">25 pts</span></div>
-      <div class="row"><span>Contracts at $50 risk</span><span class="num">1 MNQ</span></div>
-      <div class="row"><span>Reward to risk</span><span class="num pos">3.0×</span></div>
+      <div class="tagline"><span>Import your trades</span><span class="example">Example</span></div>
+      <div class="chips"><span class="chip on">TopstepX</span><span class="chip">Lucid</span><span class="chip">Tradovate</span><span class="chip">NinjaTrader</span></div>
+      <div class="drop"><b>Choose your file</b>or drop it here</div>
+      <div class="mrow"><span>Found <b>38 trades</b> from TopstepX</span><span class="num pos">+$1,240</span></div>
     </div>
   </div>
 
   <div class="feature flip">
     <div>
-      <div class="eyebrow">After the session</div>
-      <h2>Every mistake gets a price tag.</h2>
-      <p>Tag late entries, moved stops and revenge trades as you log them. Your stats add up what each one has cost you, and compare the trades where you followed your plan with the ones where you didn't.</p>
+      <div class="eyebrow">2 · Audit</div>
+      <h2>Every trade checked against your own rules.</h2>
+      <p>Too big for your risk. Outside your session. Over your max trades. Taken after your daily stop. Back in within ten minutes of a loss. The audit flags each one and adds up what those trades cost compared with your clean ones.</p>
     </div>
     <div class="mock">
-      <div class="tagline"><span>Cost of each mistake</span><span class="example">Example</span></div>
-      <div class="bar"><span>Revenge trade</span><span class="t"><i style="width:44%"></i></span><span class="num neg">-$110</span></div>
-      <div class="bar"><span>Late entry</span><span class="t"><i style="width:38%"></i></span><span class="num neg">-$100</span></div>
-      <div class="bar"><span>Chased entry</span><span class="t"><i style="width:20%"></i></span><span class="num neg">-$50</span></div>
-      <div class="row" style="margin-top:4px"><span>Followed plan</span><span class="num pos">+$470</span></div>
-      <div class="row"><span>Broke plan</span><span class="num neg">-$160</span></div>
+      <div class="tagline"><span>Trade audit</span><span class="example">Example</span></div>
+      <div class="kv"><div><div class="l">Discipline</div><div class="v">71%</div></div><div><div class="l">Cost per broken rule</div><div class="v neg">-$48</div></div></div>
+      <div class="mrow"><span>Risk above plan</span><span class="tag">×4</span><span class="num neg">-$310</span></div>
+      <div class="mrow"><span>Within 10 min of a loss</span><span class="tag">×3</span><span class="num neg">-$185</span></div>
+      <div class="mrow"><span>Outside session window</span><span class="tag">×2</span><span class="num neg">-$90</span></div>
     </div>
   </div>
 
   <div class="feature">
     <div>
-      <div class="eyebrow">Over weeks</div>
-      <h2>See your patterns as a sky.</h2>
-      <p>Your trades become stars, grouped by setup. Trades that share a mistake are joined by a line, so the habit costing you money shows up as a shape you can't ignore. Import your history straight from TopstepX.</p>
+      <div class="eyebrow">3 · Plan</div>
+      <h2>A plan that tells you when to stop.</h2>
+      <p>Your session times follow the real London or New York open in your time zone. Set your risk, max trades and daily stop once and they carry over. When you hit a limit, the status turns red and tells you you're done.</p>
     </div>
-    <div class="mock" style="padding:0;overflow:hidden;height:240px;background:#05070d"><canvas id="mini" style="width:100%;height:100%;display:block" aria-label="Example trade sky"></canvas></div>
+    <div class="mock">
+      <div class="tagline"><span>Today</span><span class="example">Example</span></div>
+      <div><span class="pill stop">Done for the day</span> <span class="mut" style="font-size:14px">Max trades taken (2/2).</span></div>
+      <div class="mrow"><span>New York open</span><span class="num">14:30–15:30</span></div>
+      <div class="mrow"><span>Risk per trade</span><span class="num">$50 · 25 pts MNQ</span></div>
+      <div class="mrow"><span>Stop for the day</span><span class="num neg">-$150</span></div>
+    </div>
+  </div>
+
+  <div class="feature flip">
+    <div>
+      <div class="eyebrow">4 · Review</div>
+      <h2>See the patterns you can't see trade by trade.</h2>
+      <p>A daily P&amp;L calendar, your results by weekday, by hour and by setup, max drawdown, and a 3D sky of your trades where the ones that share a mistake are linked, so the habit costing you money becomes a shape you can't ignore.</p>
+    </div>
+    <div class="mock" style="padding:0;overflow:hidden;height:250px;background:#05070d"><canvas id="mini" style="width:100%;height:100%;display:block" aria-label="Example trade sky"></canvas></div>
   </div>
 </section>
 
-<div class="wrap steps">
-  <div class="step"><b>Plan</b><p>Five minutes before the session: verdict, levels, risk and limits.</p></div>
-  <div class="step"><b>Log</b><p>Add each trade or import from TopstepX. P&amp;L and R are worked out for you.</p></div>
-  <div class="step"><b>Review</b><p>Find the setups that pay and the mistakes that cost, in your own numbers.</p></div>
-</div>
+<section class="sim">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Free · Learn</div>
+      <h2>What are your real odds of passing an evaluation?</h2>
+      <p>Move the sliders. This runs 2,000 simulated $50K evaluations right here in your browser. The full simulator in Learn lets you set your firm's exact rules, and shows how your size changes the odds.</p>
+      <a class="btn primary" href="learn.html#simulator">Open the full simulator</a>
+    </div>
+    <div class="simbox" aria-live="polite">
+      <div class="row" style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="big" id="q-pass">–</span><span class="mut" style="font-size:14px">pass within 30 days</span></div>
+      <div class="bar" id="q-bar"></div>
+      <label>Win rate <input type="range" id="q-wr" min="25" max="70" value="45"><output id="q-wr-o">45%</output></label>
+      <label>Reward to risk <input type="range" id="q-rr" min="5" max="40" value="20"><output id="q-rr-o">2.0</output></label>
+      <label>Risk per trade <input type="range" id="q-risk" min="50" max="1000" step="50" value="250"><output id="q-risk-o">$250</output></label>
+      <div class="note mut" style="font-size:12px">$3,000 target · $2,000 end-of-day trailing drawdown · 2 trades a day · $4 fees. Not a prediction.</div>
+    </div>
+  </div>
+</section>
 
 <section class="pricing" id="pricing">
   <div class="wrap">
@@ -156,34 +223,48 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
     <div class="tiers">
       <div class="tier">
         <h3>Journal</h3><div class="price">£0</div>
-        <ul><li>Session plan, position sizer and rules check</li><li>Unlimited trades and TopstepX import</li><li>Stats, mistake costs and your trade sky</li></ul>
-        <a class="btn" href="app.html">Start free</a>
+        <ul><li>Daily plan, position sizer and rules checklist</li><li>Unlimited trades and imports</li><li>Stats, calendar, mistake costs and your trade sky</li><li>Learn: simulator, streaks and sizing</li></ul>
+        <a class="btn" href="app.html#signup">Start free</a>
       </div>
       <div class="tier pro">
         <h3>Pro</h3><div class="price">£20<small> / month</small></div>
-        <ul><li>Trade audit: every trade checked against your own plan</li><li>Browser extension with rule warnings on TradingView and Tradovate <span class="soon">Soon</span></li><li>Research library built on published backtests <span class="soon">Soon</span></li></ul>
-        <a class="btn" href="app.html#upgrade">Go Pro</a>
+        <ul><li>Trade audit: every trade checked against your plan</li><li>Browser extension with rule warnings on TradingView and Tradovate <span class="soon">Soon</span></li><li>Research library built on published backtests <span class="soon">Soon</span></li></ul>
+        <a class="btn primary" href="app.html#upgrade">Go Pro</a>
       </div>
     </div>
     <p class="formnote">Beta testers get Pro free while the beta runs. Cancel any time from your billing page.</p>
+    <form class="join" id="join-ext">
+      <input type="email" id="email-ext" required placeholder="you@email.com" aria-label="Email for extension launch" autocomplete="email">
+      <button type="submit" class="btn">Tell me when the extension launches</button>
+    </form>
+    <div class="formnote" id="note-ext"></div>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap">
+    <div class="eyebrow">Questions</div>
+    <h2>Good to know</h2>
+    <details><summary>Who can see my trades?</summary><p>Only you. Every trade and plan is locked to your account by the database itself, so even a bug in the website couldn't show your data to someone else. We never sell or share it.</p></details>
+    <details><summary>Which platforms can I import from?</summary><p>TopstepX, Lucid (through Tradovate or NinjaTrader web), Tradovate, NinjaTrader web and NinjaTrader desktop are recognised automatically. Anything else that exports a CSV works too: you just match the columns once.</p></details>
+    <details><summary>Does it tell me what to trade?</summary><p>No. Constellation is a journal and planning tool. It doesn't give signals or financial advice. It holds you to the rules you set yourself and shows you what your own numbers say.</p></details>
+    <details><summary>Do I need a computer?</summary><p>No. The journal works on your phone and iPad. Some platforms only offer their export on the desktop version of their site, so on an iPad you may need to tap "Request Desktop Website" in Safari to download your file.</p></details>
+    <details><summary>Why do imported trades need reviewing?</summary><p>Your platform's file knows your entries and exits, but not where your stop was, what setup you took or whether you followed your plan. Adding those takes about ten seconds a trade, and it's what lets the audit check your size and reward to risk.</p></details>
+    <details><summary>Can I cancel Pro?</summary><p>Yes, any time, from the billing page in the journal. You keep Pro until the end of the month you've paid for, and your journal stays free either way.</p></details>
   </div>
 </section>
 
 <section class="cta">
   <div class="wrap">
-    <h2>Join the beta.</h2>
-    <p>The first testers get it free and shape what gets built next. Leave your email and you'll get access as places open.</p>
-    <form class="join" id="join-bottom">
-      <input type="email" id="email-bottom" required placeholder="you@email.com" aria-label="Email address" autocomplete="email">
-      <button type="submit">Join the free beta</button>
-    </form>
-    <div class="formnote" id="note-bottom"></div>
+    <h2>Find out what your mistakes are costing you.</h2>
+    <p>Import your last month of trades tonight and see your audit before your next session.</p>
+    <div class="ctas"><a class="btn primary" href="app.html#signup">Start your free journal</a><a class="btn" href="learn.html">Read the free lessons</a></div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>© 2026 Constellation Trade &amp; Co.</span>
+    <span>© 2026 Constellation Trade &amp; Co. · <a href="learn.html">Learn</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>
     <span>A journal and planning tool. Not financial advice, and no trade signals.</span>
   </div>
 </footer>
@@ -193,67 +274,94 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 <script>
 const configured = window.supabase && window.SUPABASE_URL && !String(window.SUPABASE_URL).startsWith("YOUR");
 const sb = configured ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function wire(formId, inputId, noteId) {
-  const form = document.getElementById(formId), input = document.getElementById(inputId), note = document.getElementById(noteId);
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
-    const email = input.value.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.className = "formnote err"; note.textContent = "Enter a valid email address."; return; }
-    if (!sb) { note.className = "formnote err"; note.textContent = "Sign-ups open soon. The site isn't connected yet."; return; }
-    const btn = form.querySelector("button"); btn.disabled = true; note.className = "formnote"; note.textContent = "Adding you…";
-    const { error } = await sb.from("waitlist").insert({ email, source: formId });
-    btn.disabled = false;
-    if (!error || error.code === "23505") { note.className = "formnote ok"; note.textContent = "You're on the list. We'll email you when your place opens."; input.value = ""; }
-    else { note.className = "formnote err"; note.textContent = "That didn't go through. Check your connection and try again."; }
-  });
+// Signed-in visitors go straight to their journal from the header.
+if (sb) sb.auth.getSession().then(({ data }) => {
+  if (!data.session) return;
+  document.querySelectorAll('a[href="app.html#signin"]').forEach(a => a.remove());
+  document.querySelectorAll('.links a.cta').forEach(a => { a.textContent = "Open journal"; a.href = "app.html"; });
+}).catch(() => {});
+
+// Extension launch list (reuses the waitlist table).
+document.getElementById("join-ext").addEventListener("submit", async e => {
+  e.preventDefault();
+  const input = document.getElementById("email-ext"), note = document.getElementById("note-ext"), email = input.value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.className = "formnote err"; note.textContent = "Enter a valid email address."; return; }
+  if (!sb) { note.className = "formnote err"; note.textContent = "Not connected yet. Try again soon."; return; }
+  const { error } = await sb.from("waitlist").insert({ email, source: "extension" });
+  if (!error || error.code === "23505") { note.className = "formnote ok"; note.textContent = "Done. You'll hear first when it launches."; input.value = ""; }
+  else { note.className = "formnote err"; note.textContent = "That didn't go through. Try again."; }
+});
+
+// Quick pass simulator: $3k target, $2k EOD trailing drawdown, 30 days, 2 trades/day, $4 fees.
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function quickSim(p, rr, risk) {
+  const r = rng(7), runs = 2000; let pass = 0, fail = 0;
+  for (let n = 0; n < runs; n++) {
+    let bal = 0, peak = 0, floor = -2000, out = null;
+    for (let d = 0; d < 30 && !out; d++) {
+      for (let k = 0; k < 2; k++) { bal += (r() < p ? rr * risk : -risk) - 4; if (bal <= floor) { out = "f"; break; } if (bal >= 3000) { out = "p"; break; } }
+      if (bal > peak) { peak = bal; floor = Math.min(peak - 2000, 0); }
+    }
+    if (out === "p") pass++; else if (out === "f") fail++;
+  }
+  return { pass: pass / runs, fail: fail / runs };
 }
-wire("join-top", "email-top", "note-top");
-wire("join-bottom", "email-bottom", "note-bottom");
+function renderQuick() {
+  const wr = +document.getElementById("q-wr").value, rr = +document.getElementById("q-rr").value / 10, risk = +document.getElementById("q-risk").value;
+  document.getElementById("q-wr-o").textContent = wr + "%"; document.getElementById("q-rr-o").textContent = rr.toFixed(1); document.getElementById("q-risk-o").textContent = "$" + risk;
+  const s = quickSim(wr / 100, rr, risk), el = document.getElementById("q-pass");
+  el.textContent = Math.round(s.pass * 100) + "%"; el.className = "big " + (s.pass >= 0.5 ? "pos" : s.pass < 0.2 ? "neg" : "");
+  document.getElementById("q-bar").innerHTML = `<i style="flex:${s.pass};background:var(--win)" title="Passed"></i><i style="flex:${s.fail};background:var(--loss)" title="Failed"></i><i style="flex:${Math.max(0, 1 - s.pass - s.fail)};background:var(--faint)" title="Unfinished"></i>`;
+}
+["q-wr", "q-rr", "q-risk"].forEach(id => document.getElementById(id).addEventListener("input", renderQuick));
+renderQuick();
 
 // Hero star field: slow drifting stars with faint links between near neighbours.
 (function () {
   const cv = document.getElementById("stars"), c = cv.getContext("2d");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let W, H, D, pts = [];
+  if (still) return;
+  let W, H, D, pts = [], visible = true;
   function size() {
     D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D;
-    const n = Math.round(W * H / 9000);
+    const n = Math.min(160, Math.round(W * H / 9000));
     pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.12, vy: (Math.random() - 0.5) * 0.12, r: Math.random() * 1.4 + 0.3, g: Math.random() < 0.08 }));
   }
   new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(cv);
   (function frame() {
+    requestAnimationFrame(frame); if (!visible) return;
     c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
     pts.forEach(p => { p.x = (p.x + p.vx + W) % W; p.y = (p.y + p.vy + H) % H; });
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      const a = pts[i], b = pts[j], dx = a.x - b.x, dy = a.y - b.y; if (Math.abs(dx) > 110 || Math.abs(dy) > 110) continue;
+      const d = Math.hypot(dx, dy);
       if (d < 110) { c.strokeStyle = `rgba(127,176,255,${0.14 * (1 - d / 110)})`; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
     }
     pts.forEach(p => { c.fillStyle = p.g ? "#f2b84b" : "rgba(220,230,255,0.75)"; c.beginPath(); c.arc(p.x, p.y, p.g ? p.r + 0.8 : p.r, 0, 6.29); c.fill(); });
-    requestAnimationFrame(frame);
   })();
 })();
 
-// Mini example sky for the third feature.
+// Mini example sky for the review feature.
 (function () {
   const cv = document.getElementById("mini"), c = cv.getContext("2d");
   const groups = [["#f2b84b", -0.9, 0], ["#7fb0ff", 0.9, 0.1], ["#c39bff", 0, -0.8]];
   let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const nodes = []; groups.forEach(([col, gx, gz]) => { for (let i = 0; i < 6; i++) nodes.push({ col, win: r() > 0.45, mis: r() < 0.4, p: [gx + (r() - 0.5) * 0.7, (r() - 0.5) * 0.7, gz + (r() - 0.5) * 0.7] }); });
-  let yaw = 0, W, H, D;
-  function size() { D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; }
-  new ResizeObserver(size).observe(cv); size();
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  (function frame() {
-    if (!still) yaw += 0.004;
+  let yaw = 0, W, H, D, visible = true;
+  function size() { D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; draw(); }
+  function draw() {
     c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = "#05070d"; c.fillRect(0, 0, W, H);
     const q = nodes.map(n => { const x = n.p[0] * Math.cos(yaw) - n.p[2] * Math.sin(yaw), z = n.p[0] * Math.sin(yaw) + n.p[2] * Math.cos(yaw), s = Math.min(W, H) * 0.9 / (z + 3); return { n, x: W / 2 + x * s, y: H / 2 - n.p[1] * s }; });
     const mis = q.filter(o => o.n.mis);
     c.strokeStyle = "rgba(255,107,107,0.35)"; mis.forEach((a, i) => { const b = mis[(i + 1) % mis.length]; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); });
     q.forEach(o => { const col = o.n.win ? "#3ddc97" : "#ff6b6b"; const g = c.createRadialGradient(o.x, o.y, 0, o.x, o.y, 14); g.addColorStop(0, col + "66"); g.addColorStop(1, col + "00"); c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, 14, 0, 6.29); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(o.x, o.y, 2.6, 0, 6.29); c.fill(); c.strokeStyle = o.n.col; c.beginPath(); c.arc(o.x, o.y, 5, 0, 6.29); c.stroke(); });
     c.fillStyle = "#f2b84b"; c.font = "500 10px 'IBM Plex Mono', monospace"; c.fillText("EXAMPLE", 12, 18);
-    if (!still) requestAnimationFrame(frame);
-  })();
+  }
+  new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(cv);
+  if (!still) (function frame() { requestAnimationFrame(frame); if (!visible) return; yaw += 0.004; draw(); })();
 })();
 </script>
 </body>

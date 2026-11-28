@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Journal · Constellation Trade &amp; Co.</title>
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -484,7 +486,11 @@ async function connect() {
 async function handleSession(session) {
   userId = session?.user?.id || null;
   document.getElementById("signout").hidden = !userId;
-  if (!userId) { if (mode === "demo") return; signedOut(); return; }
+  if (!userId) {
+    if (mode === "demo") return;
+    if (new URLSearchParams(location.search).has("demo")) return startDemo("You're looking at example trades. Nothing here is saved.");
+    signedOut(); return;
+  }
   showAuth(false); setMode("loading", "Loading your journal…");
   document.getElementById("banner").hidden = true; document.getElementById("hdr-signup").hidden = true;
   try { localStorage.setItem("ct-returning", "1"); } catch (e) {}
