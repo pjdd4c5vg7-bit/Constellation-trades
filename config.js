@@ -7,7 +7,7 @@ window.SUPABASE_ANON_KEY = "sb_publishable_v0h29j7c0bmPTdlcSK0D9g__7EFaSen";
 
 // Stripe (see README → Payments). Both are public links, safe to commit.
 // Payment Link from Stripe → Payment Links, e.g. "https://buy.stripe.com/abc123"
-window.STRIPE_PAYMENT_LINK = "";
+window.STRIPE_PAYMENT_LINK = "https://buy.stripe.com/00w9AT5956y20Cbg4Sfbq00";
 // Customer portal login link from Stripe → Settings → Billing → Customer portal
 window.STRIPE_PORTAL_LINK = "";
 // While true, every signed-in tester gets Pro features free. Set to false to start charging.
