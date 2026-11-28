@@ -19,6 +19,7 @@
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
 .wrap { max-width: 1080px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 a { color: inherit; }
@@ -62,6 +63,17 @@ section.features { padding-block: 72px; display: flex; flex-direction: column; g
 .cta { border-top: 1px solid var(--line); padding-block: 72px; }
 .cta h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 0 0 12px; max-width: 18ch; }
 .cta p { color: #c4cce0; margin: 0 0 24px; max-width: 52ch; }
+.pricing { border-top: 1px solid var(--line); padding-block: 72px; }
+.pricing h2 { font: 800 clamp(28px, 5vw, 44px)/1.1 var(--display); margin: 0 0 28px; }
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.tier { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.tier.pro { border-color: rgba(242, 184, 75, 0.55); }
+.tier h3 { font: 700 20px var(--display); margin: 0; }
+.tier .price { font: 500 32px var(--mono); } .tier .price small { font-size: 14px; color: var(--muted); }
+.tier ul { margin: 0; padding-left: 18px; color: #c4cce0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.soon { font: 500 10px var(--mono); color: var(--info); border: 1px solid rgba(127, 176, 255, 0.4); border-radius: 999px; padding: 1px 7px; margin-left: 4px; white-space: nowrap; }
+.tier a.btn { margin-top: auto; text-align: center; text-decoration: none; border-radius: 10px; padding: 12px 18px; font: 700 15px var(--body); border: 1px solid var(--line); }
+.tier.pro a.btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; padding-block: 24px 32px; }
 @media (prefers-reduced-motion: reduce) { #stars { display: none; } }
@@ -71,7 +83,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 <header>
   <div class="wrap">
     <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation Trade &amp; Co.</a>
-    <a class="signin" href="app.html">Sign in</a>
+    <span style="display:flex;gap:8px;align-items:center"><a class="signin" href="#pricing" style="border:0">Pricing</a><a class="signin" href="app.html">Sign in</a></span>
   </div>
 </header>
 
@@ -136,6 +148,26 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div class="step"><b>Log</b><p>Add each trade or import from TopstepX. P&amp;L and R are worked out for you.</p></div>
   <div class="step"><b>Review</b><p>Find the setups that pay and the mistakes that cost, in your own numbers.</p></div>
 </div>
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="eyebrow">Pricing</div>
+    <h2>Free to journal. Pro to fix the leaks.</h2>
+    <div class="tiers">
+      <div class="tier">
+        <h3>Journal</h3><div class="price">£0</div>
+        <ul><li>Session plan, position sizer and rules check</li><li>Unlimited trades and TopstepX import</li><li>Stats, mistake costs and your trade sky</li></ul>
+        <a class="btn" href="app.html">Start free</a>
+      </div>
+      <div class="tier pro">
+        <h3>Pro</h3><div class="price">£12<small> / month</small></div>
+        <ul><li>Trade audit: every trade checked against your own plan</li><li>Browser extension with rule warnings on TradingView and Tradovate <span class="soon">Soon</span></li><li>Research library built on published backtests <span class="soon">Soon</span></li></ul>
+        <a class="btn" href="app.html#upgrade">Go Pro</a>
+      </div>
+    </div>
+    <p class="formnote">Beta testers get Pro free while the beta runs. Cancel any time from your billing page.</p>
+  </div>
+</section>
 
 <section class="cta">
   <div class="wrap">
