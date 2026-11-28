@@ -27,7 +27,7 @@ No build step. Every file runs as it is.
 How it works: a signed-in trader taps **Go Pro**, the app sends them to your Stripe Payment Link with their account ID attached, Stripe calls the `stripe-webhook` function when they pay, and the function marks them as Pro in the `subscriptions` table. Do every step in **test mode** first (the toggle in Stripe's top bar), then repeat steps 2, 3 and 6 in live mode, because test and live are kept separate.
 
 1. **Database.** Run the latest `schema.sql` again in Supabase's SQL Editor. It's safe to re-run and adds the `subscriptions` table.
-2. **Product.** Stripe → **Product catalogue → Add product**. Name it *Constellation Pro*, choose **Recurring**, **£12.00 GBP**, **Monthly**. Save.
+2. **Product.** Stripe → **Product catalogue → Add product**. Name it *Constellation Pro*, choose **Recurring**, **£20.00 GBP**, **Monthly**. Save.
 3. **Payment Link.** Stripe → **Payment Links → New**. Pick *Constellation Pro*. On the **After payment** tab choose **Don't show confirmation page** and enter `https://pjdd4c5vg7-bit.github.io/Constellation-trades/app.html?paid=1#audit`. Create it, copy the `https://buy.stripe.com/...` link and paste it into `STRIPE_PAYMENT_LINK` in `config.js`.
 4. **Billing page.** Stripe → **Settings → Billing → Customer portal**. Turn it on, allow cancelling, and copy the **login link** into `STRIPE_PORTAL_LINK` in `config.js`.
 5. **Webhook function.** Supabase → **Edge Functions → Deploy a new function → Via editor**. Name it `stripe-webhook`, paste in everything from `supabase/functions/stripe-webhook/index.ts`, and deploy. In the function's settings, turn **off** JWT verification (Stripe can't log in to Supabase; the function checks Stripe's signature instead).
