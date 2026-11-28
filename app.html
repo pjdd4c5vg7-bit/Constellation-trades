@@ -105,7 +105,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .rules input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--win); }
 .sizer-out { border-top: 1px solid var(--line); padding-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .kpi { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.kpi .v { font: 500 20px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi .v { font: 500 20px var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.25; }
 .kpi .s { font-size: 12px; color: var(--muted); }
 .verdict-line { font-size: 14px; }
 .pos { color: var(--win); } .neg { color: var(--loss); } .mut { color: var(--muted); }
@@ -151,6 +151,35 @@ details.fold:not([open]) { gap: 0; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
 .lock { border: 1px dashed var(--accent); }
+.sm-only { display: none; }
+@media (max-width: 600px) { .hide-sm { display: none; } .sm-only { display: block; } td, th { padding-inline: 6px; } }
+.auth .panel { gap: 14px; padding: 22px; }
+.auth h2 { font-size: 22px; }
+.auth .seg { align-self: flex-start; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--faint); font-size: 12px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.perks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.perks li::before { content: "✓ "; color: var(--win); }
+.welcome { border-color: rgba(242, 184, 75, 0.45); }
+.steps3 { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: s; }
+.steps3 li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); counter-increment: s; font-size: 14px; }
+.steps3 li > span::before { content: counter(s); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--faint); margin-right: 10px; font: 600 12px var(--mono); }
+.steps3 li.done > span { color: var(--muted); text-decoration: line-through; }
+.steps3 li.done > span::before { content: "✓"; background: var(--win); border-color: var(--win); color: #062114; }
+.steps3 a, .steps3 button { font: 600 13px var(--body); }
+.rv-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.rv-head b { font: 700 16px var(--display); }
+.filters .chip[aria-pressed="true"] { color: var(--fg); border-color: var(--info); background: rgba(127, 176, 255, 0.1); }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal .dow { font: 500 10px var(--mono); color: var(--faint); text-align: center; text-transform: uppercase; padding-bottom: 2px; }
+.cal button { height: 58px; min-width: 0; padding: 4px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; }
+.cal button .d { font: 500 11px var(--mono); color: var(--muted); }
+.cal button .v { font: 500 11px var(--mono); font-variant-numeric: tabular-nums; align-self: flex-end; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.cal button.empty { background: transparent; border-color: transparent; cursor: default; }
+.cal button[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
+.cal button.today .d { color: var(--accent); font-weight: 700; }
+@media (max-width: 520px) { .cal button { height: 46px; padding: 3px; } .cal button .v { font-size: 9px; } }
 .flagrow td:first-child { width: 1%; }
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 20; }
 footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
@@ -167,10 +196,10 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
         <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>
         <h1><a href="./" style="color:inherit;text-decoration:none">Constellation Trade &amp; Co.</a><small>Trading journal · beta</small></h1>
       </div>
-      <div class="row"><div class="mode" id="mode"><i></i><span>Connecting…</span></div><button type="button" class="primary" id="upgrade" hidden style="padding:6px 12px">Go Pro</button><a class="mode" id="billing" hidden href="#" target="_blank" rel="noopener" style="text-decoration:none">Billing</a><button type="button" class="ghost" id="signout" hidden style="padding:6px 12px">Sign out</button></div>
+      <div class="row"><div class="mode" id="mode"><i></i><span>Connecting…</span></div><button type="button" class="primary" id="upgrade" hidden style="padding:6px 12px">Go Pro</button><a class="mode" id="billing" hidden href="#" target="_blank" rel="noopener" style="text-decoration:none">Billing</a><button type="button" class="primary" id="hdr-signup" hidden style="padding:6px 12px">Create free account</button><button type="button" class="ghost" id="signout" hidden style="padding:6px 12px">Sign out</button></div>
     </div>
     <nav aria-label="Views">
-      <a href="#today">Today</a><a href="#journal">Journal</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a>
+      <a href="#today">Today</a><a href="#journal">Journal</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="learn.html">Learn</a>
     </nav>
   </div>
 </header>
@@ -180,18 +209,26 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
   <section id="auth" class="auth" hidden aria-label="Sign in">
     <div class="panel">
-      <h2 id="auth-title">Sign in to your journal</h2>
-      <p>Your trades are private to your account.</p>
-      <label class="field"><span class="label">Email</span><input id="a-email" type="email" autocomplete="email"></label>
-      <label class="field" id="a-pass-wrap"><span class="label">Password</span><input id="a-pass" type="password" autocomplete="current-password" minlength="8"></label>
-      <div class="row"><button type="button" class="primary" id="a-signin">Sign in</button><button type="button" id="a-signup">Create account</button><button type="button" class="ghost" id="a-forgot">Forgot password</button></div>
+      <div class="seg" id="a-tabs" role="group" aria-label="Account"><button type="button" data-m="signup">Create account</button><button type="button" data-m="signin">Sign in</button></div>
+      <div><h2 id="auth-title">Create your free journal</h2><p class="note" id="auth-sub" style="margin:4px 0 0">The journal is free. No card needed.</p></div>
+      <ul class="perks" id="a-perks"><li>Import from TopstepX, Lucid, Tradovate or NinjaTrader</li><li>See what each broken rule costs you</li><li>Your trades are private to your account</li></ul>
+      <label class="field"><span class="label">Email</span><input id="a-email" type="email" autocomplete="email" inputmode="email"></label>
+      <label class="field" id="a-pass-wrap"><span class="label">Password</span><input id="a-pass" type="password" autocomplete="new-password" minlength="8" placeholder="8+ characters"></label>
+      <div class="row"><button type="button" class="primary" id="a-go" style="flex:1 1 auto;padding:12px">Create account</button></div>
+      <button type="button" class="ghost" id="a-forgot" hidden style="align-self:flex-start;border:0;padding:0;color:var(--muted)">Forgot password?</button>
       <div class="row" id="a-newpass-row" hidden><input id="a-newpass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)" style="flex:1 1 200px"><button type="button" class="primary" id="a-setpass">Set new password</button></div>
-      <div class="authmsg" id="a-msg"></div>
+      <div class="authmsg" id="a-msg" role="status"></div>
+      <div class="or">or</div>
+      <button type="button" id="a-demo">Look around with example trades first</button>
     </div>
   </section>
 
   <!-- TODAY -->
   <section data-view="today" aria-label="Today">
+    <div class="panel welcome" id="welcome" hidden>
+      <div class="row" style="justify-content:space-between"><h2>Get set up in 3 steps</h2><button type="button" class="ghost" id="welcome-x" style="padding:4px 10px">Hide</button></div>
+      <ol class="steps3" id="welcome-steps"></ol>
+    </div>
     <div class="panel day">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div><div class="label" id="d-date"></div><div class="dayline" id="d-session"></div><div class="note" id="d-state"></div></div>
@@ -239,13 +276,20 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
   <!-- JOURNAL -->
   <section data-view="journal" aria-label="Journal" hidden>
+    <div class="panel welcome" id="review" hidden>
+      <div class="row" style="justify-content:space-between"><h2>Review imported trades</h2><span class="note" id="rv-count"></span></div>
+      <p class="note" style="margin:0">Add what the file can't know: your stop, your setup and whether you stuck to your plan. About 10 seconds a trade.</p>
+      <div id="rv-card" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
     <div class="panel" id="import-panel">
       <h2>Import your trades</h2>
       <p>Download your trade history from your platform, then add the file here. Everything else is worked out for you.</p>
-      <div class="label">Where do you trade?</div>
-      <div class="chipset" id="plat-pick" role="group" aria-label="Platform"></div>
-      <ol class="howto" id="plat-steps"></ol>
-      <div class="note" id="plat-note"></div>
+      <details class="fold" id="howto" open>
+        <summary><span class="label">Where do you trade? <span id="howto-pick" class="mut"></span></span><span class="note" id="howto-hint">How to export</span></summary>
+        <div class="chipset" id="plat-pick" role="group" aria-label="Platform" style="margin-top:10px"></div>
+        <ol class="howto" id="plat-steps" style="margin-top:10px"></ol>
+        <div class="note" id="plat-note" style="margin-top:8px"></div>
+      </details>
       <label class="drop" id="drop"><input id="csv-file" type="file" accept=".csv,text/csv" multiple><b>Choose your file</b><span>or drop it here · you can add several</span></label>
       <div id="csv-result" hidden style="display:flex;flex-direction:column;gap:10px">
         <div class="row" style="justify-content:space-between"><span class="verdict-line" id="csv-preview"></span><button type="button" class="primary" id="csv-go">Import</button></div>
@@ -280,6 +324,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
     </div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>Trades</h2><span class="note" id="trade-count"></span></div>
+      <div class="chipset filters" id="t-filters" role="group" aria-label="Filter trades"></div>
       <div id="trade-list"></div>
     </div>
   </section>
@@ -293,6 +338,15 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="panel"><h2>Plan followed vs broken</h2><p>What discipline is worth in your own numbers.</p><div class="bars" id="followed"></div></div>
       <div class="panel"><h2>Cost of each mistake</h2><p>Net P&amp;L of trades tagged with each mistake.</p><div class="bars" id="mistakes"></div></div>
     </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Daily P&amp;L</h2><div class="cal-nav"><button type="button" class="ghost" id="cal-prev" aria-label="Previous month" style="padding:4px 10px">‹</button><span class="label" id="cal-title" style="min-width:110px;text-align:center"></span><button type="button" class="ghost" id="cal-next" aria-label="Next month" style="padding:4px 10px">›</button></div></div>
+      <div class="cal" id="cal"></div>
+      <div class="note" id="cal-detail">Tap a day to see its trades.</div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h2>By weekday</h2><p>Net P&amp;L by the day you entered.</p><div class="bars" id="by-dow"></div></div>
+      <div class="panel"><h2>By time of day</h2><p>Net P&amp;L by the hour you entered, your time.</p><div class="bars" id="by-hour"></div></div>
+    </div>
     <div class="panel"><h2>By setup</h2><div class="table-wrap"><table id="setup-table"></table></div></div>
   </section>
 
@@ -304,6 +358,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="row"><button type="button" class="primary" id="audit-upgrade">Go Pro · £20/month</button><span class="note">Cancel any time.</span></div>
     </div>
     <div id="audit-body" style="display:flex;flex-direction:column;gap:16px">
+      <div class="banner" id="audit-review" hidden></div>
       <div class="kpis" id="audit-kpis"></div>
       <div class="note">Each trade is checked against the plan that was in place when you logged it. Older trades without a saved plan are checked against today's plan.</div>
       <div class="grid2">
@@ -326,7 +381,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
 </main>
 
-<footer class="wrap">A journal and planning tool. It does not give financial advice or trade signals. · <a href="./" style="color:inherit">Home</a></footer>
+<footer class="wrap">A journal and planning tool. It does not give financial advice or trade signals. · <a href="./" style="color:inherit">Home</a> · <a href="learn.html" style="color:inherit">Learn</a> · <a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></footer>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -394,6 +449,7 @@ const sb = configured ? window.supabase.createClient(window.SUPABASE_URL, window
 let userId = null;
 let planTimer = null;
 function queuePlanSave() {
+  plan.planSet = true;
   renderToday();
   if (mode !== "live") return;
   clearTimeout(planTimer);
@@ -428,8 +484,10 @@ async function connect() {
 async function handleSession(session) {
   userId = session?.user?.id || null;
   document.getElementById("signout").hidden = !userId;
-  if (!userId) { mode = "signedout"; trades = []; sub = null; setMode("demo", "Signed out"); showAuth(true); syncProUI(); route(); return; }
+  if (!userId) { if (mode === "demo") return; signedOut(); return; }
   showAuth(false); setMode("loading", "Loading your journal…");
+  document.getElementById("banner").hidden = true; document.getElementById("hdr-signup").hidden = true;
+  try { localStorage.setItem("ct-returning", "1"); } catch (e) {}
   userEmail = session.user.email || "";
   const [t, p] = await Promise.all([sb.from("trades").select("id,data"), sb.from("plans").select("data").maybeSingle(), loadSub()]);
   if (t.error) { setMode("demo", "Couldn't load"); toast("Couldn't load your journal. Refresh to try again."); return; }
@@ -481,9 +539,21 @@ async function waitForPro() {
 document.getElementById("upgrade").addEventListener("click", goPro);
 document.getElementById("audit-upgrade").addEventListener("click", goPro);
 function startDemo(msg) {
-  mode = "demo"; trades = exampleTrades(); setMode("demo", "Preview · not saved");
+  mode = "demo"; trades = exampleTrades(); plan = defaultPlan(); setMode("demo", "Preview · not saved");
+  showAuth(false);
   const b = document.getElementById("banner"); b.hidden = false; b.innerHTML = `<span>${esc(msg)}</span>`;
+  if (sb) {
+    b.insertAdjacentHTML("beforeend", `<button type="button" class="primary" data-signup>Create free account</button>`);
+    b.querySelector("[data-signup]").addEventListener("click", () => signedOut("signup"));
+    document.getElementById("hdr-signup").hidden = false;
+  }
   route(); renderAll();
+}
+function signedOut(m) {
+  mode = "signedout"; trades = []; sub = null; plan = defaultPlan(); setMode("demo", "Signed out");
+  document.getElementById("banner").hidden = true; document.getElementById("hdr-signup").hidden = true;
+  setAuthMode(m || authDefault()); showAuth(true); syncProUI(); route(); window.scrollTo(0, 0);
+  if (location.hash === "#upgrade") authMsg("Create an account or sign in first, then you'll go straight to checkout.");
 }
 function setMode(m, text) { const el = document.getElementById("mode"); el.className = "mode " + m; el.querySelector("span").textContent = text; }
 
@@ -491,24 +561,55 @@ function setMode(m, text) { const el = document.getElementById("mode"); el.class
 function showAuth(on) { document.getElementById("auth").hidden = !on; }
 function authMsg(text, kind) { const el = document.getElementById("a-msg"); el.className = "authmsg" + (kind ? " " + kind : ""); el.textContent = text; }
 const redirectTo = location.origin + location.pathname;
-document.getElementById("a-signin").addEventListener("click", async () => {
-  const email = document.getElementById("a-email").value.trim(), password = document.getElementById("a-pass").value;
-  if (!email || !password) return authMsg("Enter your email and password.", "err");
-  authMsg("Signing in…");
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) authMsg(error.message.includes("confirm") ? "Confirm your email first. Check your inbox." : "Wrong email or password.", "err");
-});
-document.getElementById("a-signup").addEventListener("click", async () => {
-  const email = document.getElementById("a-email").value.trim(), password = document.getElementById("a-pass").value;
-  if (!email || password.length < 8) return authMsg("Use your email and a password of at least 8 characters.", "err");
-  authMsg("Creating your account…");
-  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
-  if (error) return authMsg(error.message, "err");
-  if (!data.session) authMsg("Check your email and tap the link to confirm, then sign in.", "ok");
-});
+let authMode = "signup";
+function authDefault() {
+  if (location.hash === "#signup") return "signup";
+  if (location.hash === "#signin") return "signin";
+  try { return localStorage.getItem("ct-returning") ? "signin" : "signup"; } catch (e) { return "signup"; }
+}
+function setAuthMode(m) {
+  authMode = m; const up = m === "signup";
+  document.querySelectorAll("#a-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === m)));
+  document.getElementById("auth-title").textContent = up ? "Create your free journal" : "Welcome back";
+  document.getElementById("auth-sub").textContent = up ? "The journal is free. No card needed." : "Sign in to your journal.";
+  document.getElementById("a-perks").hidden = !up;
+  document.getElementById("a-go").textContent = up ? "Create account" : "Sign in";
+  document.getElementById("a-forgot").hidden = up;
+  document.getElementById("a-pass").autocomplete = up ? "new-password" : "current-password";
+  authMsg("");
+}
+document.querySelectorAll("#a-tabs button").forEach(b => b.addEventListener("click", () => setAuthMode(b.dataset.m)));
+async function submitAuth() {
+  if (!sb) return authMsg("Accounts open soon.", "err");
+  const email = document.getElementById("a-email").value.trim().toLowerCase(), password = document.getElementById("a-pass").value;
+  const btn = document.getElementById("a-go");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authMsg("Enter a valid email address.", "err");
+  if (authMode === "signup") {
+    if (password.length < 8) return authMsg("Use a password of at least 8 characters.", "err");
+    btn.disabled = true; authMsg("Creating your account…");
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+    btn.disabled = false;
+    if (error) {
+      if (/already/i.test(error.message)) { setAuthMode("signin"); return authMsg("You already have an account. Sign in instead.", "err"); }
+      return authMsg(/rate|limit/i.test(error.message) ? "Too many sign-ups right now. Try again in a few minutes." : error.message, "err");
+    }
+    if (data.user && data.user.identities && !data.user.identities.length) { setAuthMode("signin"); return authMsg("You already have an account. Sign in instead.", "err"); }
+    if (!data.session) authMsg(`Nearly there. We've emailed a link to ${email}. Tap it to confirm, then sign in here.`, "ok");
+  } else {
+    if (!password) return authMsg("Enter your password.", "err");
+    btn.disabled = true; authMsg("Signing in…");
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    if (error) authMsg(/confirm/i.test(error.message) ? "Confirm your email first. Check your inbox (and spam) for our link." : "Wrong email or password.", "err");
+  }
+}
+document.getElementById("a-go").addEventListener("click", submitAuth);
+["a-email", "a-pass"].forEach(id => document.getElementById(id).addEventListener("keydown", e => { if (e.key === "Enter") submitAuth(); }));
+document.getElementById("a-demo").addEventListener("click", () => startDemo("You're looking at example trades. Nothing here is saved."));
+document.getElementById("hdr-signup").addEventListener("click", () => signedOut("signup"));
 document.getElementById("a-forgot").addEventListener("click", async () => {
   const email = document.getElementById("a-email").value.trim();
-  if (!email) return authMsg("Enter your email first.", "err");
+  if (!email) return authMsg("Enter your email first, then tap this again.", "err");
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
   authMsg(error ? "Couldn't send the email. Try again." : "Check your email for a reset link.", error ? "err" : "ok");
 });
@@ -634,7 +735,7 @@ function syncPlanInputs() {
   document.querySelectorAll("#verdict button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === plan.verdict)));
 }
 function renderToday() {
-  renderDay();
+  renderDay(); renderWelcome();
   syncPlanInputs();
   const pv = PV[plan.inst] || 1;
   document.getElementById("plan-sum").innerHTML = [
@@ -768,31 +869,121 @@ document.getElementById("f-delete").addEventListener("click", function () {
 
 function renderJournal() {
   const list = document.getElementById("trade-list");
-  const ts = sorted().reverse();
+  const all = sorted().reverse();
   const exCount = trades.filter(t => t.example).length;
-  document.getElementById("trade-count").textContent = ts.length ? `${ts.length} trade${ts.length > 1 ? "s" : ""}` : "";
+  document.getElementById("trade-count").textContent = all.length ? `${all.length} trade${all.length > 1 ? "s" : ""}` : "";
   const dl = document.getElementById("setups"); dl.innerHTML = "";
-  [...new Set(["Break and retest", "Level rejection", "Opening range break", ...trades.map(t => t.setup)])].forEach(s => { const o = document.createElement("option"); o.value = s; dl.appendChild(o); });
-  if (!ts.length) {
-    list.innerHTML = `<div class="empty"><strong>No trades yet</strong><span>Import your history above, or add a trade by hand. Your stats, audit and sky all build from here.</span>${mode === "live" ? `<button type="button" id="load-ex">Load 10 example trades</button>` : ""}</div>`;
+  [...new Set(["Break and retest", "Level rejection", "Opening range break", ...trades.map(t => t.setup).filter(x => x && x !== "Imported" && x !== "No setup named")])].forEach(s => { const o = document.createElement("option"); o.value = s; dl.appendChild(o); });
+  renderReview();
+  const howto = document.getElementById("howto");
+  if (!howto.dataset.touched) howto.open = !trades.some(t => !t.example);
+  document.getElementById("howto-hint").textContent = howto.open ? "Hide" : "Show export steps";
+  const fbox = document.getElementById("t-filters"); fbox.hidden = !all.length;
+  fbox.innerHTML = Object.entries(FILTERS).map(([k, [label, fn]]) => { const n = all.filter(fn).length; return k !== "all" && !n ? "" : `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === tFilter}">${label} <span class="mut">${n}</span></button>`; }).join("");
+  fbox.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { tFilter = b.dataset.f; tLimit = 50; renderJournal(); }));
+  if (!all.length) {
+    list.innerHTML = `<div class="empty"><strong>No trades yet</strong><span>Import your history above, or add a trade by hand. Your stats, audit and sky all build from here.</span>${mode === "live" ? `<button type="button" id="load-ex">Load 10 example trades to try it</button>` : ""}</div>`;
     document.getElementById("load-ex")?.addEventListener("click", async () => { for (const t of exampleTrades()) { await saveTrade(t, true); } toast("Example trades added"); });
     return;
   }
+  const ts = all.filter((FILTERS[tFilter] || FILTERS.all)[1]);
   list.innerHTML = `${exCount && mode === "live" ? `<div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="note">${exCount} example trade${exCount > 1 ? "s" : ""} in your journal.</span><button type="button" class="ghost" id="clear-ex">Remove examples</button></div>` : ""}
-  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Trade</th><th>Setup</th><th class="num">P&amp;L</th><th class="num">R</th></tr></thead><tbody></tbody></table></div>`;
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Trade</th><th class="hide-sm">Setup</th><th class="num">P&amp;L</th><th class="num hide-sm">R</th></tr></thead><tbody></tbody></table></div>
+  ${ts.length > tLimit ? `<div class="row" style="justify-content:center;margin-top:10px"><button type="button" class="ghost" id="t-more">Show ${Math.min(100, ts.length - tLimit)} more</button></div>` : ""}`;
   document.getElementById("clear-ex")?.addEventListener("click", async () => { for (const t of trades.filter(x => x.example)) await removeTrade(t.id, true); toast("Examples removed"); });
+  document.getElementById("t-more")?.addEventListener("click", () => { tLimit += 100; renderJournal(); });
   const tb = list.querySelector("tbody");
-  ts.forEach(t => {
+  if (!ts.length) tb.innerHTML = `<tr><td colspan="5" class="mut">No trades match this filter.</td></tr>`;
+  ts.slice(0, tLimit).forEach(t => {
     const c = calc(t), tr = document.createElement("tr"); tr.className = "trow"; tr.tabIndex = 0;
-    tr.innerHTML = `<td class="num" style="text-align:left">${esc(t.date.slice(5))}<div class="mut" style="font-size:12px">${esc(t.time || "")}</div></td>
-      <td>${esc(t.dir === "short" ? "Short" : "Long")} ${esc(t.inst)} ×${t.qty} <span class="mut num">${t.entry} → ${t.exit}</span>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Review: plan? stop?</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
-      <td>${esc(t.setup)}</td><td class="num ${cls(c.pnl)}">${smoney(c.pnl)}</td><td class="num ${cls(c.pnl)}">${fmtR(c.r)}</td>`;
+    tr.innerHTML = `<td style="white-space:nowrap">${esc(fmtDay(t.date))}<div class="mut num" style="font-size:12px">${esc(t.time || "")}</div></td>
+      <td>${esc(t.dir === "short" ? "Short" : "Long")} ${esc(t.inst)} ×${t.qty} <span class="mut num">${t.entry} → ${t.exit}</span><div class="sm-only mut" style="font-size:12px">${esc(t.setup)}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Needs review</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
+      <td class="hide-sm">${esc(t.setup)}</td><td class="num ${cls(c.pnl)}">${smoney(c.pnl)}<div class="sm-only mut" style="font-size:12px">${fmtR(c.r)}</div></td><td class="num hide-sm ${cls(c.pnl)}">${fmtR(c.r)}</td>`;
     tr.addEventListener("click", () => editTrade(t.id));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") editTrade(t.id); });
     tb.appendChild(tr);
   });
 }
+const FILTERS = {
+  all: ["All", () => true],
+  wins: ["Wins", t => calc(t).pnl > 0],
+  losses: ["Losses", t => calc(t).pnl < 0],
+  review: ["Needs review", t => t.followed == null],
+  broke: ["Broke plan", t => t.followed === false || (t.mistakes || []).length > 0]
+};
+let tFilter = "all", tLimit = 50;
+const fmtDay = d => { const x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); };
+
+// ---------------- REVIEW imported trades ----------------
+let rvSkip = new Set(), rvCur = null, rv = null;
+const needsReview = () => sorted().filter(t => t.followed == null && !t.example);
+function lastPts() { try { return localStorage.getItem("ct-stoppts") || ""; } catch (e) { return ""; } }
+function knownSetups() {
+  const n = {}; trades.forEach(t => { if (t.setup && !["Imported", "No setup named"].includes(t.setup)) n[t.setup] = (n[t.setup] || 0) + 1; });
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  return [...new Set([...top, "Break and retest", "Level rejection", "Opening range break"])].slice(0, 6);
+}
+function renderReview() {
+  const q = needsReview(), panel = document.getElementById("review"), card = document.getElementById("rv-card");
+  panel.hidden = !q.length || mode === "signedout";
+  if (!q.length) { rvCur = null; return; }
+  document.getElementById("rv-count").textContent = `${q.length} to go`;
+  let t = q.find(x => !rvSkip.has(x.id)); if (!t) { rvSkip.clear(); t = q[0]; }
+  if (rvCur !== t.id) { rvCur = t.id; rv = { setup: "", pts: lastPts(), followed: null, mistakes: new Set() }; }
+  const c = calc(t), pv = PV[t.inst] || 1, s = t.dir === "short" ? -1 : 1;
+  card.innerHTML = `<div class="rv-head"><b>${t.dir === "short" ? "Short" : "Long"} ${t.qty} ${esc(t.inst)}</b><span class="mut">${esc(fmtDay(t.date))} · ${esc(t.time || "")}</span><span class="num mut">${t.entry} → ${t.exit}</span><span class="num ${cls(c.pnl)}">${smoney(c.pnl)}</span></div>
+    <div class="field"><span class="label">Setup</span><div class="chipset" id="rv-setups">${knownSetups().map(x => `<button type="button" class="chip pick" aria-pressed="${rv.setup === x}">${esc(x)}</button>`).join("")}</div>
+      <input id="rv-setup" type="text" list="setups" placeholder="Or type your own" value="${esc(knownSetups().includes(rv.setup) ? "" : rv.setup)}" style="margin-top:6px"></div>
+    <div class="fields">
+      <label class="field"><span class="label">Stop distance (pts)</span><input id="rv-pts" type="number" step="0.25" min="0" inputmode="decimal" value="${esc(rv.pts)}" placeholder="e.g. 20"></label>
+      <div class="field"><span class="label">Stuck to your plan?</span><div class="seg" id="rv-fol"><button type="button" data-f="yes" aria-pressed="${rv.followed === true}">Yes</button><button type="button" data-f="no" aria-pressed="${rv.followed === false}">No</button></div></div>
+    </div>
+    <div class="verdict-line" id="rv-calc"></div>
+    <div class="field"><span class="label">Mistakes (optional)</span><div class="chipset" id="rv-mis">${MISTAKES.map(m => `<button type="button" class="chip" aria-pressed="${rv.mistakes.has(m)}">${esc(m)}</button>`).join("")}</div></div>
+    <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="rv-skip">Skip for now</button><div class="row"><button type="button" class="ghost" id="rv-full">Full form</button><button type="button" class="primary" id="rv-save">Save and next</button></div></div>`;
+  const calcLine = () => {
+    const pts = num(rv.pts), el = document.getElementById("rv-calc");
+    if (!pts || pts <= 0) { el.innerHTML = `<span class="mut">Add your stop distance to see the R and check your size.</span>`; return; }
+    const risk = pts * pv * t.qty, r = c.pnl / risk, planRisk = Number(plan.risk) || 0;
+    el.innerHTML = `<span class="mut">Stop at <span class="num">${Math.round((t.entry - s * pts) * 100) / 100}</span> · risked <span class="num">${money(Math.round(risk))}</span>${planRisk && risk > planRisk * 1.1 ? ` <span class="neg">(over your ${money(planRisk)} plan)</span>` : ""} · result</span> <span class="num ${cls(r)}">${fmtR(r)}</span>`;
+  };
+  calcLine();
+  card.querySelectorAll("#rv-setups .chip").forEach(b => b.addEventListener("click", () => { rv.setup = rv.setup === b.textContent ? "" : b.textContent; document.getElementById("rv-setup").value = ""; card.querySelectorAll("#rv-setups .chip").forEach(x => x.setAttribute("aria-pressed", String(x.textContent === rv.setup))); }));
+  document.getElementById("rv-setup").addEventListener("input", e => { rv.setup = e.target.value.trim(); card.querySelectorAll("#rv-setups .chip").forEach(x => x.setAttribute("aria-pressed", String(x.textContent === rv.setup))); });
+  document.getElementById("rv-pts").addEventListener("input", e => { rv.pts = e.target.value; calcLine(); });
+  card.querySelectorAll("#rv-fol button").forEach(b => b.addEventListener("click", () => { rv.followed = b.dataset.f === "yes"; card.querySelectorAll("#rv-fol button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }));
+  card.querySelectorAll("#rv-mis .chip").forEach(b => b.addEventListener("click", () => { const m = b.textContent; rv.mistakes.has(m) ? rv.mistakes.delete(m) : rv.mistakes.add(m); b.setAttribute("aria-pressed", String(rv.mistakes.has(m))); }));
+  document.getElementById("rv-skip").addEventListener("click", () => { rvSkip.add(t.id); rvCur = null; renderReview(); });
+  document.getElementById("rv-full").addEventListener("click", () => editTrade(t.id));
+  document.getElementById("rv-save").addEventListener("click", () => {
+    if (rv.followed == null) return toast("Tap Yes or No: did you stick to your plan?");
+    const pts = num(rv.pts), u = { ...t, followed: rv.followed, mistakes: [...rv.mistakes] };
+    if (rv.setup) u.setup = rv.setup;
+    if (pts && pts > 0) { u.stop = Math.round((t.entry - s * pts) * 100) / 100; try { localStorage.setItem("ct-stoppts", String(pts)); } catch (e) {} }
+    rvCur = null; saveTrade(u, true);
+    const left = needsReview().length;
+    toast(left ? `Saved · ${left} to go` : "All reviewed. Your audit is up to date.");
+  });
+}
+
+// ---------------- WELCOME (first run) ----------------
+function renderWelcome() {
+  const el = document.getElementById("welcome"), real = trades.filter(t => !t.example), q = needsReview().length;
+  const steps = [
+    { done: !!plan.planSet, text: "Pick your session and set your risk, max trades and daily stop", act: `<button type="button" class="ghost" data-w="plan" style="padding:6px 12px">Set my plan</button>` },
+    { done: real.length > 0, text: "Import your trade history", act: `<a href="#journal">Import trades →</a>` },
+    { done: real.length > 0 && !q, text: "Review your imported trades, then open your audit", act: real.length && !q ? `<a href="#audit">Open audit →</a>` : `<a href="#journal">Review →</a>` }
+  ];
+  el.hidden = mode !== "live" || !!plan.welcomeDone || steps.every(x => x.done);
+  if (el.hidden) return;
+  document.getElementById("welcome-steps").innerHTML = steps.map(x => `<li class="${x.done ? "done" : ""}"><span>${x.text}</span>${x.done ? "" : x.act}</li>`).join("");
+  el.querySelector("[data-w=plan]")?.addEventListener("click", () => {
+    const f = document.getElementById("plan-fields"); f.hidden = false; document.getElementById("plan-edit").textContent = "Done";
+    f.scrollIntoView({ behavior: "smooth", block: "center" }); document.getElementById("p-risk").focus();
+  });
+}
+document.getElementById("welcome-x").addEventListener("click", () => { plan.welcomeDone = true; queuePlanSave(); });
 
 // ---------------- STATS ----------------
 function computeStats(ts = trades) {
@@ -803,7 +994,7 @@ function computeStats(ts = trades) {
   const rs = cs.filter(c => c.r != null);
   return { n: cs.length, net, wins: wins.length, losses: losses.length, winRate: cs.length ? wins.length / cs.length : 0,
     avgWin: wins.length ? gw / wins.length : 0, avgLoss: losses.length ? gl / losses.length : 0,
-    expectancy: cs.length ? net / cs.length : 0, avgR: rs.length ? rs.reduce((s, c) => s + c.r, 0) / rs.length : 0,
+    expectancy: cs.length ? net / cs.length : 0, avgR: rs.length ? rs.reduce((s, c) => s + c.r, 0) / rs.length : null,
     pf: gl ? gw / -gl : (gw ? Infinity : 0), cs };
 }
 function barRows(el, rows) {
@@ -823,9 +1014,13 @@ function renderStats() {
   const k = [
     ["Net P&L", smoney(s.net), cls(s.net), `${s.n} trades`],
     ["Win rate", s.n ? Math.round(s.winRate * 100) + "%" : "–", "", `${s.wins}W · ${s.losses}L`],
-    ["Expectancy", s.n ? smoney(s.expectancy) : "–", cls(s.expectancy), s.n ? fmtR(s.avgR) + " per trade" : "per trade"],
+    ["Expectancy", s.n ? smoney(s.expectancy) : "–", cls(s.expectancy), !s.n ? "per trade" : s.avgR == null ? "add stops to see R" : fmtR(s.avgR) + " per trade"],
     ["Avg win / loss", s.n ? `${money(s.avgWin)} / ${money(Math.abs(s.avgLoss))}` : "–", "", "dollars"],
-    ["Profit factor", s.pf === Infinity ? "∞" : s.n ? s.pf.toFixed(2) : "–", s.pf >= 1 ? "pos" : s.n ? "neg" : "", "gross win ÷ gross loss"]
+    ["Profit factor", s.pf === Infinity ? "∞" : s.n ? s.pf.toFixed(2) : "–", s.pf >= 1 ? "pos" : s.n ? "neg" : "", "gross win ÷ gross loss"],
+    ["Max drawdown", s.n ? money(-maxDD()) : "–", s.n && maxDD() > 0 ? "neg" : "", "biggest drop from a high"],
+    ...(() => { const d = dailyNet(), v = Object.entries(d); if (!v.length) return [["Best / worst day", "–", "", "by net P&L"]];
+      const best = v.reduce((a, b) => b[1].net > a[1].net ? b : a), worst = v.reduce((a, b) => b[1].net < a[1].net ? b : a);
+      return [["Best / worst day", `<span class="${cls(best[1].net)}">${smoney(best[1].net)}</span> <span class="mut">/</span> <span class="${cls(worst[1].net)}">${smoney(worst[1].net)}</span>`, "", `${v.length} trading day${v.length > 1 ? "s" : ""}`]]; })()
   ];
   document.getElementById("kpis").innerHTML = k.map(([l, v, c, sub]) => `<div class="kpi"><span class="label">${l}</span><span class="v ${c}">${v}</span><span class="s">${sub}</span></div>`).join("");
   document.getElementById("sample-note").textContent = s.n < 30 ? `${s.n} of 30 trades logged. Under 30, these numbers are mostly luck. Keep logging every trade.` : `${s.n} trades logged. Enough to start trusting the patterns.`;
@@ -839,7 +1034,46 @@ function renderStats() {
   const sm = {}; trades.forEach(t => { sm[t.setup] = sm[t.setup] || []; sm[t.setup].push(t); });
   const rows = Object.entries(sm).map(([name, ts]) => ({ name, ...computeStats(ts) })).sort((a, b) => b.net - a.net);
   document.getElementById("setup-table").innerHTML = rows.length ? `<thead><tr><th>Setup</th><th class="num">Trades</th><th class="num">Win rate</th><th class="num">Avg R</th><th class="num">Net</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${r.n}</td><td class="num">${Math.round(r.winRate * 100)}%</td><td class="num ${cls(r.avgR)}">${fmtR(r.avgR)}</td><td class="num ${cls(r.net)}">${smoney(r.net)}</td></tr>`).join("")}</tbody>` : `<tbody><tr><td class="mut">No trades yet.</td></tr></tbody>`;
+  renderCalendar(); renderTimeStats();
   drawEquity();
+}
+function maxDD() { let peak = 0, eq = 0, dd = 0; sorted().forEach(t => { eq += calc(t).pnl; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); }); return dd; }
+function dailyNet() { const d = {}; trades.forEach(t => { const c = calc(t).pnl; d[t.date] = d[t.date] || { net: 0, n: 0 }; d[t.date].net += c; d[t.date].n++; }); return d; }
+let calMonth = null, calSel = null;
+function renderCalendar() {
+  const d = dailyNet(), dates = Object.keys(d).sort();
+  if (!calMonth) { const base = dates.length ? new Date(dates[dates.length - 1] + "T12:00:00") : new Date(); calMonth = new Date(base.getFullYear(), base.getMonth(), 1); }
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), days = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1).getDay() + 6) % 7;
+  document.getElementById("cal-title").textContent = calMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const key = n => `${y}-${p2(m + 1)}-${p2(n)}`, mx = Math.max(1, ...Array.from({ length: days }, (_, i) => Math.abs(d[key(i + 1)]?.net || 0)));
+  let h = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(x => `<span class="dow">${x}</span>`).join("") + `<button type="button" class="empty" tabindex="-1" aria-hidden="true"></button>`.repeat(lead);
+  let mNet = 0, mDays = 0, mWin = 0;
+  for (let i = 1; i <= days; i++) {
+    const k = key(i), v = d[k], a = v ? 0.12 + 0.5 * Math.abs(v.net) / mx : 0;
+    if (v) { mNet += v.net; mDays++; if (v.net > 0) mWin++; }
+    const bgc = !v ? "" : v.net >= 0 ? `background:rgba(61,220,151,${a.toFixed(2)});border-color:rgba(61,220,151,.35)` : `background:rgba(255,107,107,${a.toFixed(2)});border-color:rgba(255,107,107,.35)`;
+    h += `<button type="button" data-d="${k}" class="${k === today() ? "today" : ""}" aria-pressed="${k === calSel}" style="${bgc}" aria-label="${k}${v ? ": " + smoney(v.net) : ""}"><span class="d">${i}</span>${v ? `<span class="v">${smoney(Math.round(v.net))}</span>` : ""}</button>`;
+  }
+  const cal = document.getElementById("cal"); cal.innerHTML = h;
+  cal.querySelectorAll("button[data-d]").forEach(b => b.addEventListener("click", () => { calSel = calSel === b.dataset.d ? null : b.dataset.d; renderCalendar(); }));
+  const det = document.getElementById("cal-detail");
+  if (calSel && d[calSel]) {
+    const ts = sorted().filter(t => t.date === calSel);
+    det.innerHTML = `<b style="color:var(--fg)">${esc(fmtDay(calSel))}</b> · <span class="${cls(d[calSel].net)}">${smoney(d[calSel].net)}</span> · ${ts.length} trade${ts.length > 1 ? "s" : ""}<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">${ts.map(t => `<button type="button" class="ghost" data-id="${esc(t.id)}" style="display:flex;justify-content:space-between;gap:10px;text-align:left;padding:6px 10px"><span>${esc(t.time || "")} · ${t.dir === "short" ? "Short" : "Long"} ${t.qty} ${esc(t.inst)} · ${esc(t.setup)}</span><span class="num ${cls(calc(t).pnl)}">${smoney(calc(t).pnl)}</span></button>`).join("")}</div>`;
+    det.querySelectorAll("[data-id]").forEach(b => b.addEventListener("click", () => editTrade(b.dataset.id)));
+  } else det.innerHTML = mDays ? `This month: <span class="${cls(mNet)}">${smoney(mNet)}</span> over ${mDays} day${mDays > 1 ? "s" : ""}, ${mWin} green. Tap a day to see its trades.` : "No trades this month.";
+}
+document.getElementById("cal-prev").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); calSel = null; renderCalendar(); });
+document.getElementById("cal-next").addEventListener("click", () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); calSel = null; renderCalendar(); });
+function renderTimeStats() {
+  const dow = {}, hr = {}, names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  trades.forEach(t => {
+    const wd = new Date(t.date + "T12:00:00").getDay(); (dow[wd] = dow[wd] || []).push(t);
+    const h = toMin(t.time); if (h != null) { const k = Math.floor(h / 60); (hr[k] = hr[k] || []).push(t); }
+  });
+  const row = (label, ts) => { const s = computeStats(ts); return { label, sub: `${s.n} · ${Math.round(s.winRate * 100)}% win`, v: s.net }; };
+  barRows(document.getElementById("by-dow"), [1, 2, 3, 4, 5, 6, 0].filter(k => dow[k]).map(k => row(names[k], dow[k])));
+  barRows(document.getElementById("by-hour"), Object.keys(hr).map(Number).sort((a, b) => a - b).map(k => row(p2(k) + ":00", hr[k])));
 }
 function drawEquity() {
   const cv = document.getElementById("equity"); if (!cv.offsetParent) return;
@@ -885,7 +1119,7 @@ function auditTrades() {
     day.forEach((t, i) => {
       const p = t.planSnap || { ...plan, ...sessionTimes() }, c = calc(t), f = [];
       const risk = Number(p.risk) || 0, max = Number(p.max) || 0, dll = Number(p.dll) || 0, m = toMin(t.time);
-      if (t.stop == null) f.push("nostop"); else if (risk && c.risk > risk * 1.1) f.push("oversize");
+      if (t.stop == null) { if (!t.source) f.push("nostop"); } else if (risk && c.risk > risk * 1.1) f.push("oversize");
       const s = toMin(p.start), e = toMin(p.end);
       if (m != null && s != null && e != null && s < e && (m < s || m > e)) f.push("window");
       if (max && i >= max) f.push("maxtrades");
@@ -902,6 +1136,9 @@ function auditTrades() {
 function renderAudit() {
   syncProUI();
   if (!isPro()) return;
+  const q = needsReview().length, rb = document.getElementById("audit-review");
+  rb.hidden = !q;
+  if (q) { rb.innerHTML = `<span><b>${q} imported trade${q > 1 ? "s" : ""}</b> still need${q > 1 ? "" : "s"} reviewing. Adding the stop and setup lets the audit check size and reward to risk.</span><a href="#journal" class="chip" style="text-decoration:none;color:var(--fg)">Review now</a>`; }
   const a = auditTrades(), clean = a.filter(x => !x.f.length), flagged = a.filter(x => x.f.length);
   const sum = xs => xs.reduce((s, x) => s + x.c.pnl, 0), avg = xs => xs.length ? sum(xs) / xs.length : 0;
   const days = {}; a.forEach(x => { days[x.t.date] = days[x.t.date] || 0; days[x.t.date] += x.f.length; });
@@ -1056,6 +1293,7 @@ function renderPlatform() {
   document.querySelectorAll("#plat-pick .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === platform)));
   document.getElementById("plat-steps").innerHTML = P.steps.map(x => `<li>${x}</li>`).join("");
   const n = document.getElementById("plat-note"); n.innerHTML = P.note; n.hidden = !P.note;
+  document.getElementById("howto-pick").textContent = "· " + P.name;
 }
 Object.entries(PLATFORMS).forEach(([k, v]) => {
   const b = document.createElement("button"); b.type = "button"; b.className = "chip pick"; b.dataset.p = k; b.textContent = v.name;
@@ -1063,6 +1301,7 @@ Object.entries(PLATFORMS).forEach(([k, v]) => {
   document.getElementById("plat-pick").appendChild(b);
 });
 renderPlatform();
+document.getElementById("howto").addEventListener("toggle", e => { const h = e.target; h.dataset.touched = "1"; document.getElementById("howto-hint").textContent = h.open ? "Hide" : "Show export steps"; });
 
 const CSV_FIELDS = [
   ["when", "Entry time", ["enteredat", "entrytime", "entrydate", "entrydatetime", "opentime", "opened", "entered", "tradedate", "date", "time", "timestamp"]],
@@ -1214,9 +1453,10 @@ document.getElementById("csv-go").addEventListener("click", async () => {
   renderAll();
   if (mode === "live") {
     const { error } = await sb.from("trades").upsert(fresh.map(t => ({ user_id: userId, id: t.id, data: JSON.parse(JSON.stringify(t)) })));
-    toast(error ? "Import failed. Check your connection and try the file again." : `Imported ${fresh.length} trades. Tap any trade to add its stop and setup.`);
+    toast(error ? "Import failed. Check your connection and try the file again." : `Imported ${fresh.length} trades. Review them next, about 10 seconds each.`);
   } else toast(`Imported ${fresh.length} trades into this preview`);
   files = []; document.getElementById("csv-result").hidden = true; document.getElementById("csv-file").value = "";
+  document.getElementById("review").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 // ---------------- render ----------------
