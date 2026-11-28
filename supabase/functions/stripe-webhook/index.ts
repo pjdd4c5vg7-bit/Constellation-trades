@@ -13,7 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
 const whsec = Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "";
-const crypto = Stripe.createSubtleCryptoProvider();
+const cryptoProvider = Stripe.createSubtleCryptoProvider();
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
   const body = await req.text();
   let event: Stripe.Event;
   try {
-    event = await stripe.webhooks.constructEventAsync(body, req.headers.get("stripe-signature") ?? "", whsec, undefined, crypto);
+    event = await stripe.webhooks.constructEventAsync(body, req.headers.get("stripe-signature") ?? "", whsec, undefined, cryptoProvider);
   } catch (e) {
     return new Response(`Bad signature: ${(e as Error).message}`, { status: 400 });
   }
