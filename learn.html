@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn · Constellation Trade &amp; Co.</title>
+<meta name="description" content="The maths that decides whether you pass a prop firm evaluation: expectancy, a pass-rate simulator, losing streaks and position sizing. Every number calculated live from your inputs.">
+<meta property="og:title" content="Learn the maths that decides whether you pass · Constellation">
+<meta property="og:description" content="Free prop evaluation simulator, expectancy, losing streaks and sizing. Calculated live from your numbers.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://pjdd4c5vg7-bit.github.io/Constellation-trades/og.png">
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: long-form lessons, one column (max 860px) with a sticky lesson index from 1100px.
+   Every number is computed in the page from the reader's inputs; charts are hand-drawn canvas with hover readouts. */
+:root {
+  color-scheme: dark;
+  --bg: #070a12; --surface: #0d1322; --surface-2: #131b2f; --line: #1f2943;
+  --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977;
+  --accent: #f2b84b; --accent-ink: #1a1203; --win: #3ddc97; --loss: #ff6b6b; --info: #7fb0ff; --warn: #ff9f43;
+  --display: "Syne", "Trebuchet MS", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px var(--display); text-decoration: none; }
+.links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.links a { font: 600 14px var(--body); text-decoration: none; padding: 8px 12px; border-radius: 999px; color: var(--muted); }
+.links a[aria-current="page"] { color: var(--fg); background: var(--surface-2); }
+.links a.cta { color: var(--accent-ink); background: var(--accent); }
+.hero { padding-block: 56px 28px; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+h1 { font: 800 clamp(32px, 6vw, 56px)/1.04 var(--display); letter-spacing: -0.02em; margin: 12px 0 14px; max-width: 18ch; text-wrap: balance; }
+.lede { font-size: 18px; color: #c4cce0; max-width: 60ch; margin: 0; }
+.layout { display: grid; grid-template-columns: 1fr; gap: 32px; padding-bottom: 64px; }
+@media (min-width: 1100px) { .layout { grid-template-columns: 200px minmax(0, 860px); } .toc { position: sticky; top: 20px; align-self: start; } }
+.toc { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.toc a { text-decoration: none; color: var(--muted); padding: 6px 10px; border-left: 2px solid var(--line); }
+.toc a:hover { color: var(--fg); border-color: var(--accent); }
+@media (max-width: 1099px) { .toc { flex-direction: row; overflow-x: auto; gap: 6px; scrollbar-width: none; } .toc a { border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; } }
+article { display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+.lesson { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.lesson h2 { font: 700 clamp(24px, 4vw, 32px)/1.15 var(--display); margin: 0; text-wrap: balance; }
+.lesson .num { font: 500 12px var(--mono); color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+.lesson p { margin: 0; color: #c4cce0; max-width: 64ch; }
+.lesson p b { color: var(--fg); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel h3 { font: 700 16px var(--display); margin: 0; }
+.label { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.07em; text-transform: uppercase; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+input, select { width: 100%; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; font: 15px var(--mono); min-width: 0; }
+select { font-family: var(--body); }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+button { font: 600 14px var(--body); border-radius: 9px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi .v { font: 500 22px var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.hero-num { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.hero-num .big { font: 500 clamp(44px, 9vw, 72px)/1 var(--mono); font-variant-numeric: tabular-nums; }
+.hero-num .cap { color: var(--muted); font-size: 15px; max-width: 40ch; }
+.pos { color: var(--win); } .neg { color: var(--loss); } .mut { color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.callout { border-left: 3px solid var(--accent); padding: 10px 14px; background: var(--surface); border-radius: 0 10px 10px 0; color: #c4cce0; font-size: 15px; }
+.callout b { color: var(--fg); }
+.chart-box { position: relative; }
+canvas { width: 100%; display: block; touch-action: pan-y; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; }
+.tip b { font: 500 14px var(--mono); display: block; color: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.outcome { display: flex; height: 34px; gap: 2px; border-radius: 6px; overflow: hidden; }
+.outcome div { min-width: 0; display: flex; align-items: center; padding: 0 8px; font: 600 12px var(--mono); color: #071019; white-space: nowrap; overflow: hidden; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--line); }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: rgba(242, 184, 75, 0.08); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 8px 12px; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.soon { border: 1px dashed var(--line); }
+footer { border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; padding-block: 24px 32px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation</a>
+    <nav class="links" aria-label="Site"><a href="learn.html" aria-current="page">Learn</a><a href="./#pricing">Pricing</a><a class="cta" href="app.html">Open journal</a></nav>
+  </div>
+</header>
+
+<section class="wrap hero">
+  <div class="eyebrow">Learn · free</div>
+  <h1>The maths that decides whether you pass.</h1>
+  <p class="lede">Most evaluations aren't failed on bad entries. They're failed on size, streaks and drawdown rules. Every number on this page is worked out live from what you type in. No signals, no promises.</p>
+</section>
+
+<div class="wrap layout">
+  <nav class="toc" aria-label="Lessons">
+    <a href="#expectancy">1 · Expectancy</a>
+    <a href="#simulator">2 · Pass simulator</a>
+    <a href="#streaks">3 · Losing streaks</a>
+    <a href="#sizing">4 · Sizing</a>
+    <a href="#research">5 · Research</a>
+  </nav>
+
+  <article>
+    <!-- 1 EXPECTANCY -->
+    <section class="lesson" id="expectancy">
+      <div class="num">Lesson 1</div>
+      <h2>Your win rate means nothing on its own.</h2>
+      <p>What matters is how much you win when you're right compared with how much you lose when you're wrong. A 35% win rate can make money; a 70% win rate can lose it. The number that combines both is <b>expectancy</b>: what one trade is worth on average, measured in R (one R is the amount you risk).</p>
+      <div class="panel">
+        <div class="fields">
+          <label class="field"><span class="label">Win rate %</span><input id="e-wr" type="number" min="1" max="99" step="1" value="45" inputmode="decimal"></label>
+          <label class="field"><span class="label">Reward to risk</span><input id="e-rr" type="number" min="0.1" max="10" step="0.1" value="2" inputmode="decimal"></label>
+          <label class="field"><span class="label">Risk per trade $</span><input id="e-risk" type="number" min="1" step="10" value="100" inputmode="decimal"></label>
+        </div>
+        <div class="kpis" id="e-kpis"></div>
+        <div class="chart-box"><canvas id="e-chart" height="260" aria-label="Break-even win rate for each reward to risk, with your numbers marked"></canvas><div class="tip" id="e-tip" hidden></div></div>
+        <div class="legend"><span><i style="background:var(--info)"></i>Break-even win rate</span><span><i style="background:var(--accent);height:8px;width:8px;border-radius:50%"></i>Your numbers</span><span class="mut">Above the line makes money before fees; below loses it.</span></div>
+      </div>
+      <div class="callout"><b>The formula:</b> expectancy = win rate × reward − loss rate × 1. Break-even win rate = 1 ÷ (1 + reward to risk). At 2R you only need to win 1 trade in 3.</div>
+    </section>
+
+    <!-- 2 SIMULATOR -->
+    <section class="lesson" id="simulator">
+      <div class="num">Lesson 2</div>
+      <h2>What are your real odds of passing?</h2>
+      <p>This runs your numbers through <b>10,000 simulated evaluations</b>, trade by trade, with your firm's drawdown and daily loss rules. It shows how often an account like yours passes, how often it blows up, and how much your size changes that.</p>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h3>Your evaluation</h3><span class="note">Check your firm's current rules. They change.</span></div>
+        <div class="fields">
+          <label class="field"><span class="label">Profit target $</span><input id="s-target" type="number" min="100" step="100" value="3000" inputmode="decimal"></label>
+          <label class="field"><span class="label">Max drawdown $</span><input id="s-mdd" type="number" min="100" step="100" value="2000" inputmode="decimal"></label>
+          <label class="field"><span class="label">Drawdown type</span><select id="s-ddtype"><option value="eod">Trails end of day</option><option value="intraday">Trails intraday</option><option value="static">Static (doesn't trail)</option></select></label>
+          <label class="field"><span class="label">Daily loss limit $</span><input id="s-dll" type="number" min="0" step="50" value="1000" inputmode="decimal"></label>
+          <label class="field"><span class="label">If you hit it</span><select id="s-dllmode"><option value="day">Done for the day</option><option value="fail">Account fails</option></select></label>
+          <label class="field"><span class="label">Trading days</span><input id="s-days" type="number" min="5" max="120" step="1" value="30" inputmode="numeric"></label>
+          <label class="field"><span class="label">Evaluation cost $</span><input id="s-fee" type="number" min="0" step="10" value="0" inputmode="decimal" placeholder="optional"></label>
+        </div>
+        <div class="row" style="justify-content:space-between"><h3>Your trading</h3><button type="button" id="use-journal" hidden>Use my journal numbers</button></div>
+        <div class="fields">
+          <label class="field"><span class="label">Win rate %</span><input id="s-wr" type="number" min="1" max="99" step="1" value="45" inputmode="decimal"></label>
+          <label class="field"><span class="label">Reward to risk</span><input id="s-rr" type="number" min="0.1" max="10" step="0.1" value="2" inputmode="decimal"></label>
+          <label class="field"><span class="label">Risk per trade $</span><input id="s-risk" type="number" min="1" step="25" value="250" inputmode="decimal"></label>
+          <label class="field"><span class="label">Max trades a day</span><input id="s-tpd" type="number" min="1" max="20" step="1" value="2" inputmode="numeric"></label>
+          <label class="field"><span class="label">Fees per trade $</span><input id="s-fees" type="number" min="0" step="0.5" value="4" inputmode="decimal"></label>
+        </div>
+        <div class="note" id="j-note" hidden></div>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <div class="hero-num"><span class="big" id="r-pass">–</span><span class="cap" id="r-cap"></span></div>
+        <div class="outcome" id="r-bar" role="img"></div>
+        <div class="legend"><span><i style="background:var(--win);height:8px"></i>Passed</span><span><i style="background:var(--loss);height:8px"></i>Failed</span><span><i style="background:var(--faint);height:8px"></i>Still going when the days ran out</span></div>
+        <div class="kpis" id="r-kpis"></div>
+      </div>
+
+      <div class="panel">
+        <h3>20 of those evaluations, day by day</h3>
+        <div class="chart-box"><canvas id="r-paths" height="300" aria-label="Account balance paths of 20 simulated evaluations"></canvas><div class="tip" id="r-tip" hidden></div></div>
+        <div class="legend"><span><i style="background:var(--win)"></i>Passed</span><span><i style="background:var(--loss)"></i>Failed</span><span><i style="background:var(--faint)"></i>Unfinished</span><span><i style="background:var(--muted);height:1px"></i>Target and starting drawdown</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>How your size changes the odds</h3>
+        <p class="note" style="margin:0">Same win rate and reward, different risk per trade. The highlighted bar is your current size.</p>
+        <div class="chart-box"><canvas id="r-size" height="240" aria-label="Pass rate at different risk per trade"></canvas><div class="tip" id="s-tip" hidden></div></div>
+        <div class="callout" id="r-size-note"></div>
+      </div>
+      <details><summary>What this simulation assumes</summary>
+        <p class="note" style="margin-top:8px">Every trade is an independent win or loss of exactly your reward or risk, plus fees. Real trades vary in size, cluster in streaks and change with market conditions, so treat this as a guide to how the rules and your size interact, not a prediction. Intraday trailing drawdown is checked on closed trades only, which is kinder than real accounts that trail open profit. Trailing drawdown stops trailing once it reaches your starting balance, as most firms do. Consistency rules and minimum trading days aren't modelled.</p>
+      </details>
+    </section>
+
+    <!-- 3 STREAKS -->
+    <section class="lesson" id="streaks">
+      <div class="num">Lesson 3</div>
+      <h2>The losing streak is coming. Size for it.</h2>
+      <p>Even a good strategy strings losses together. Traders blow evaluations because they size as if the next streak won't happen. The table shows how likely you are to hit at least one streak of each length, and what it would cost at your size.</p>
+      <div class="panel">
+        <div class="fields">
+          <label class="field"><span class="label">Win rate %</span><input id="k-wr" type="number" min="1" max="99" step="1" value="45" inputmode="decimal"></label>
+          <label class="field"><span class="label">Risk per trade $</span><input id="k-risk" type="number" min="1" step="25" value="250" inputmode="decimal"></label>
+          <label class="field"><span class="label">Max drawdown $</span><input id="k-mdd" type="number" min="100" step="100" value="2000" inputmode="decimal"></label>
+        </div>
+        <div class="callout" id="k-head"></div>
+        <div class="table-wrap"><table id="k-table"></table></div>
+      </div>
+    </section>
+
+    <!-- 4 SIZING -->
+    <section class="lesson" id="sizing">
+      <div class="num">Lesson 4</div>
+      <h2>Your stop decides your size. Never the other way round.</h2>
+      <p>Put the stop where the trade idea is proven wrong, then work out how many contracts fit your risk. If none fit, the trade is too big for you today. Squeezing the stop to fit more size turns good ideas into losers.</p>
+      <div class="panel">
+        <div class="fields">
+          <label class="field"><span class="label">Risk per trade $</span><input id="z-risk" type="number" min="1" step="10" value="100" inputmode="decimal"></label>
+          <label class="field"><span class="label">Stop distance (pts)</span><input id="z-stop" type="number" min="0.25" step="0.25" value="20" inputmode="decimal"></label>
+        </div>
+        <div class="table-wrap"><table id="z-table"></table></div>
+        <div class="note">Micros are one tenth of the full contract, so they let you size precisely while you're building an account.</div>
+      </div>
+    </section>
+
+    <!-- 5 RESEARCH -->
+    <section class="lesson" id="research">
+      <div class="num">Coming next</div>
+      <h2>Research library</h2>
+      <div class="panel soon">
+        <p>Backtest studies will be published here only once they've actually been run, each with its full method: instrument, dates, data source, exact rules, costs and slippage, sample size and out-of-sample results. Losing and inconclusive results get published too. First up: the break-and-retest on Micro Nasdaq at the New York open.</p>
+        <div class="row"><a href="app.html" style="text-decoration:none"><button type="button" class="primary">Start your free journal</button></a><span class="note">Your own trades are the best research you have.</span></div>
+      </div>
+    </section>
+  </article>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Constellation Trade &amp; Co. · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></span>
+    <span>Education only. Not financial advice, and no trade signals. Simulations are not predictions.</span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const val = id => { const n = parseFloat($(id).value); return isFinite(n) ? n : 0; };
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+const smoney = v => (v > 0 ? "+" : "") + money(v);
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+const C = { win: "#3ddc97", loss: "#ff6b6b", info: "#7fb0ff", accent: "#f2b84b", faint: "#4f5977", muted: "#8a94ab", line: "#1f2943", fg: "#e6ebf6", surface: "#0d1322" };
+const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+
+// Canvas helper: crisp at any pixel ratio, returns ctx + size.
+function prep(cv) {
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const d = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = +cv.dataset.h * (innerWidth < 520 ? 0.85 : 1);
+  cv.style.height = H + "px"; cv.width = W * d; cv.height = H * d;
+  const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+  c.font = "11px 'IBM Plex Mono', monospace"; return { c, W, H };
+}
+function showTip(tip, x, y, html) { tip.hidden = false; tip.innerHTML = html; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+
+// ---------- Lesson 1: expectancy ----------
+function renderExpectancy() {
+  const p = Math.min(0.99, Math.max(0.01, val("e-wr") / 100)), rr = Math.max(0.1, val("e-rr")), risk = val("e-risk");
+  const ex = p * rr - (1 - p), be = 1 / (1 + rr);
+  $("e-kpis").innerHTML = [
+    ["Expectancy", (ex > 0 ? "+" : "") + ex.toFixed(2) + "R", ex > 0 ? "pos" : ex < 0 ? "neg" : "", "per trade"],
+    ["Break-even win rate", pct(be), "", `at ${rr}:1 reward to risk`],
+    ["Over 100 trades", smoney(ex * risk * 100), ex > 0 ? "pos" : ex < 0 ? "neg" : "", `at ${money(risk)} risk, before fees`]
+  ].map(([l, v, c, s]) => `<div class="kpi"><span class="label">${l}</span><span class="v ${c}">${v}</span><span class="s">${s}</span></div>`).join("");
+  drawBE(p, rr);
+}
+let beGeo = null;
+function drawBE(p, rr) {
+  const cv = $("e-chart"), { c, W, H } = prep(cv), L = 44, R = 14, T = 12, B = 30;
+  const X = v => L + (v - 0.5) / 3.5 * (W - L - R), Y = v => T + (1 - v) * (H - T - B);
+  c.strokeStyle = C.line; c.fillStyle = C.muted; c.textAlign = "right"; c.textBaseline = "middle";
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(pct(v), L - 6, Y(v)); });
+  c.textAlign = "center"; c.textBaseline = "top";
+  [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4].forEach(v => c.fillText(v + "R", X(v), H - B + 8));
+  c.fillStyle = "rgba(61,220,151,0.06)"; c.beginPath(); c.moveTo(X(0.5), Y(1));
+  for (let r = 0.5; r <= 4.001; r += 0.05) c.lineTo(X(r), Y(1 / (1 + r)));
+  c.lineTo(X(4), Y(1)); c.closePath(); c.fill();
+  c.fillStyle = C.muted; c.textAlign = "left"; c.fillText("Makes money", X(2.6), Y(0.8));
+  c.fillText("Loses money", X(0.6), Y(0.12));
+  c.strokeStyle = C.info; c.lineWidth = 2; c.beginPath();
+  for (let r = 0.5; r <= 4.001; r += 0.05) { const x = X(r), y = Y(1 / (1 + r)); r === 0.5 ? c.moveTo(x, y) : c.lineTo(x, y); }
+  c.stroke(); c.lineWidth = 1;
+  const pr = Math.min(4, Math.max(0.5, rr)), px = X(pr), py = Y(p), ok = p > 1 / (1 + rr);
+  c.fillStyle = C.surface; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill();
+  c.fillStyle = ok ? C.win : C.loss; c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill();
+  c.fillStyle = C.fg; c.font = "600 12px 'IBM Plex Sans', sans-serif"; c.textAlign = px > W - 90 ? "right" : "left";
+  c.fillText("You", px + (px > W - 90 ? -10 : 10), py - 18);
+  beGeo = { X, Y, L, R, W };
+}
+$("e-chart").addEventListener("pointermove", e => {
+  if (!beGeo) return; const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left;
+  const r = Math.min(4, Math.max(0.5, 0.5 + (x - beGeo.L) / (beGeo.W - beGeo.L - beGeo.R) * 3.5)), rs = Math.round(r * 10) / 10, be = 1 / (1 + rs);
+  showTip($("e-tip"), beGeo.X(rs), beGeo.Y(be) - 8, `<b>${pct(be, 1)}</b>break-even at ${rs}R`);
+});
+$("e-chart").addEventListener("pointerleave", () => $("e-tip").hidden = true);
+["e-wr", "e-rr", "e-risk"].forEach(id => $(id).addEventListener("input", renderExpectancy));
+
+// ---------- Lesson 2: evaluation simulator ----------
+function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function simulate(o, runs, keep) {
+  const r = rng(20261128); let pass = 0, fail = 0; const passDays = [], paths = [];
+  for (let n = 0; n < runs; n++) {
+    let bal = 0, peak = 0, floor = -o.mdd, out = null, d = 0;
+    const path = n < keep ? [{ b: 0, f: floor }] : null;
+    for (d = 1; d <= o.days && !out; d++) {
+      let day = 0;
+      for (let k = 0; k < o.tpd; k++) {
+        const res = (r() < o.p ? o.rr * o.risk : -o.risk) - o.fees;
+        bal += res; day += res;
+        if (o.dd === "intraday" && bal > peak) { peak = bal; floor = Math.min(peak - o.mdd, 0); }
+        if (bal <= floor) { out = "fail"; break; }
+        if (bal >= o.target) { out = "pass"; break; }
+        if (o.dll && day <= -o.dll) { if (o.dllFail) out = "fail"; break; }
+      }
+      if (o.dd === "eod" && bal > peak) { peak = bal; floor = Math.min(peak - o.mdd, 0); }
+      if (path) path.push({ b: bal, f: floor });
+      if (out === "pass") passDays.push(d);
+    }
+    if (out === "pass") pass++; else if (out === "fail") fail++;
+    if (path) paths.push({ path, out: out || "open" });
+  }
+  passDays.sort((a, b) => a - b);
+  return { pass: pass / runs, fail: fail / runs, open: (runs - pass - fail) / runs, median: passDays.length ? passDays[Math.floor(passDays.length / 2)] : null, paths };
+}
+function simInputs() {
+  return { target: Math.max(1, val("s-target")), mdd: Math.max(1, val("s-mdd")), dd: $("s-ddtype").value, dll: val("s-dll"), dllFail: $("s-dllmode").value === "fail",
+    days: Math.min(120, Math.max(1, Math.round(val("s-days")))), p: Math.min(0.99, Math.max(0.01, val("s-wr") / 100)), rr: Math.max(0.1, val("s-rr")),
+    risk: Math.max(1, val("s-risk")), tpd: Math.min(20, Math.max(1, Math.round(val("s-tpd")))), fees: val("s-fees"), fee: val("s-fee") };
+}
+let sizeGeo = null, pathGeo = null, lastSim = null;
+function runSim() {
+  const o = simInputs(), res = simulate(o, 10000, 20); lastSim = { o, res };
+  const ex = o.p * o.rr - (1 - o.p), exUsd = ex * o.risk - o.fees;
+  $("r-pass").textContent = pct(res.pass); $("r-pass").className = "big " + (res.pass >= 0.5 ? "pos" : res.pass < 0.2 ? "neg" : "");
+  $("r-cap").textContent = `of 10,000 simulated evaluations passed within ${o.days} trading days.`;
+  const seg = (v, col, label) => v >= 0.005 ? `<div style="flex:${v};background:${col}" title="${label} ${pct(v, 1)}">${v >= 0.09 ? label + " " + pct(v) : ""}</div>` : "";
+  $("r-bar").innerHTML = seg(res.pass, C.win, "Passed") + seg(res.fail, C.loss, "Failed") + seg(res.open, C.faint, "Unfinished");
+  $("r-bar").setAttribute("aria-label", `Passed ${pct(res.pass)}, failed ${pct(res.fail)}, unfinished ${pct(res.open)}`);
+  const per = res.pass > 0 ? 1 / res.pass : Infinity;
+  $("r-kpis").innerHTML = [
+    ["Failed", pct(res.fail), "neg", "hit the drawdown" + (o.dllFail ? " or daily limit" : "")],
+    ["Median days to pass", res.median ? String(res.median) : "–", "", "for the ones that passed"],
+    ["Expectancy", smoney(exUsd), exUsd > 0 ? "pos" : "neg", `per trade after fees (${(ex > 0 ? "+" : "") + ex.toFixed(2)}R)`],
+    ["Evaluations per pass", isFinite(per) ? "≈ " + per.toFixed(1) : "–", "", o.fee && isFinite(per) ? `≈ ${money(per * o.fee)} spent per pass` : "on average"]
+  ].map(([l, v, c, s]) => `<div class="kpi"><span class="label">${l}</span><span class="v ${c}">${v}</span><span class="s">${s}</span></div>`).join("");
+  drawPaths(res.paths, o);
+  const mults = [0.5, 0.75, 1, 1.25, 1.5, 2], bars = mults.map(m => ({ m, risk: Math.round(o.risk * m), r: m === 1 ? res : simulate({ ...o, risk: o.risk * m }, 6000, 0) }));
+  drawSize(bars);
+  const cur = bars[2], best = bars.reduce((a, b) => b.r.pass > a.r.pass + 0.03 && b.r.pass > a.r.pass ? b : a, cur);
+  const near = bars.filter(b => b.r.pass >= cur.r.pass - 0.03), lo = near[0], hi = near[near.length - 1];
+  $("r-size-note").innerHTML = exUsd <= 0
+    ? `<b>Your numbers lose money on average after fees</b>, so no size passes reliably. The fix is the win rate, the reward, or fewer, cleaner trades, not the size.`
+    : best === cur ? `<b>Your size is about right.</b> Anywhere from ${money(lo.risk)} to ${money(hi.risk)} a trade passes about as often.${bars[5].r.pass < cur.r.pass - 0.05 ? ` Doubling it drops you to ${pct(bars[5].r.pass)}.` : ""}`
+    : `<b>Risking ${money(best.risk)} a trade passes ${pct(best.r.pass)} of the time</b>, against ${pct(cur.r.pass)} at your current ${money(o.risk)}.${best.m < 1 ? " Smaller size takes longer but survives the streaks." : ""}`;
+}
+function drawPaths(paths, o) {
+  const cv = $("r-paths"), { c, W, H } = prep(cv), L = 56, R = 12, T = 14, B = 28;
+  let mn = -o.mdd, mx = o.target; paths.forEach(p => p.path.forEach(q => { mn = Math.min(mn, q.b); mx = Math.max(mx, q.b); }));
+  mn -= (mx - mn) * 0.05; mx += (mx - mn) * 0.05;
+  const X = d => L + d / o.days * (W - L - R), Y = v => T + (1 - (v - mn) / (mx - mn)) * (H - T - B);
+  c.strokeStyle = C.line; c.fillStyle = C.muted; c.textAlign = "right"; c.textBaseline = "middle";
+  [mn, (mn + mx) / 2, mx].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(money(v), L - 6, Y(v)); });
+  c.textAlign = "center"; c.textBaseline = "top"; c.fillText("day 1", X(1), H - B + 8); c.fillText("day " + o.days, X(o.days) - 16, H - B + 8);
+  c.setLineDash([4, 4]); c.strokeStyle = C.muted;
+  [[o.target, "Target " + smoney(o.target)], [-o.mdd, "Drawdown " + money(-o.mdd)]].forEach(([v, t]) => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); });
+  c.setLineDash([]);
+  const col = { pass: C.win, fail: C.loss, open: C.faint };
+  ["open", "fail", "pass"].forEach(k => paths.filter(p => p.out === k).forEach(p => {
+    c.strokeStyle = col[k]; c.globalAlpha = 0.75; c.lineWidth = 1.5; c.beginPath();
+    p.path.forEach((q, i) => i ? c.lineTo(X(i), Y(q.b)) : c.moveTo(X(0), Y(q.b))); c.stroke();
+    const last = p.path[p.path.length - 1]; c.globalAlpha = 1; c.fillStyle = col[k]; c.beginPath(); c.arc(X(p.path.length - 1), Y(last.b), 3, 0, 7); c.fill();
+  }));
+  c.globalAlpha = 1; c.lineWidth = 1;
+  [[o.target, "Target " + smoney(o.target), -1], [-o.mdd, "Drawdown " + money(-o.mdd), 1]].forEach(([v, t, dir]) => {
+    const tw = c.measureText(t).width, x = W - R - tw - 10, y = Y(v) + (dir < 0 ? -16 : 4);
+    c.fillStyle = "rgba(13,19,34,0.9)"; c.fillRect(x - 4, y - 1, tw + 8, 15); c.fillStyle = C.fg; c.textAlign = "left"; c.textBaseline = "top"; c.fillText(t, x, y + 1);
+  });
+  pathGeo = { X, Y, L, R, W, H, T, B, o, paths };
+}
+$("r-paths").addEventListener("pointermove", e => {
+  if (!pathGeo) return; const g = pathGeo, rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left;
+  const d = Math.max(1, Math.min(g.o.days, Math.round((x - g.L) / (g.W - g.L - g.R) * g.o.days)));
+  const done = g.paths.filter(p => p.path.length - 1 <= d), passed = done.filter(p => p.out === "pass").length, failed = done.filter(p => p.out === "fail").length;
+  showTip($("r-tip"), g.X(d), g.T + 6, `<b>Day ${d}</b>${passed} passed · ${failed} failed · ${g.paths.length - passed - failed} going`);
+  $("r-tip").style.transform = "translate(-50%, 0)";
+});
+$("r-paths").addEventListener("pointerleave", () => $("r-tip").hidden = true);
+function drawSize(bars) {
+  const cv = $("r-size"), { c, W, H } = prep(cv), L = 44, R = 10, T = 22, B = 34, n = bars.length, gap = 10;
+  const bw = (W - L - R - gap * (n - 1)) / n, Y = v => T + (1 - v) * (H - T - B);
+  c.strokeStyle = C.line; c.fillStyle = C.muted; c.textAlign = "right"; c.textBaseline = "middle";
+  [0, 0.5, 1].forEach(v => { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(pct(v), L - 6, Y(v)); });
+  const geo = [];
+  bars.forEach((b, i) => {
+    const x = L + i * (bw + gap), y = Y(b.r.pass), h = Y(0) - y, cur = b.m === 1;
+    c.fillStyle = cur ? C.accent : C.info; c.globalAlpha = cur ? 1 : 0.55;
+    const rr = Math.min(4, bw / 2, h); c.beginPath(); c.moveTo(x, Y(0)); c.lineTo(x, y + rr); c.quadraticCurveTo(x, y, x + rr, y); c.lineTo(x + bw - rr, y); c.quadraticCurveTo(x + bw, y, x + bw, y + rr); c.lineTo(x + bw, Y(0)); c.closePath(); c.fill();
+    c.globalAlpha = 1; c.fillStyle = C.fg; c.textAlign = "center"; c.textBaseline = "bottom"; c.fillText(pct(b.r.pass), x + bw / 2, y - 4);
+    c.fillStyle = cur ? C.fg : C.muted; c.textBaseline = "top"; c.fillText(money(b.risk), x + bw / 2, H - B + 8);
+    if (cur) c.fillText("you", x + bw / 2, H - B + 21);
+    geo.push({ x, w: bw, b });
+  });
+  sizeGeo = geo;
+}
+$("r-size").addEventListener("pointermove", e => {
+  if (!sizeGeo) return; const rc = e.currentTarget.getBoundingClientRect(), x = e.clientX - rc.left, g = sizeGeo.find(q => x >= q.x - 5 && x <= q.x + q.w + 5);
+  if (!g) return $("s-tip").hidden = true;
+  showTip($("s-tip"), g.x + g.w / 2, 18, `<b>${pct(g.b.r.pass)} pass</b>${pct(g.b.r.fail)} fail at ${money(g.b.risk)} a trade`); $("s-tip").style.transform = "translate(-50%, 0)";
+});
+$("r-size").addEventListener("pointerleave", () => $("s-tip").hidden = true);
+const runSimSoon = debounce(runSim, 180);
+["s-target", "s-mdd", "s-ddtype", "s-dll", "s-dllmode", "s-days", "s-fee", "s-wr", "s-rr", "s-risk", "s-tpd", "s-fees"].forEach(id => $(id).addEventListener("input", runSimSoon));
+
+// ---------- Lesson 3: losing streaks ----------
+function streakProb(q, k, n) { // chance of at least one run of k losses in n trades
+  let v = new Array(k).fill(0); v[0] = 1; let hit = 0;
+  for (let i = 0; i < n; i++) {
+    const nv = new Array(k).fill(0); let w = 0;
+    for (let s = 0; s < k; s++) { w += v[s] * (1 - q); if (s + 1 === k) hit += v[s] * q; else nv[s + 1] += v[s] * q; }
+    nv[0] += w; v = nv;
+  }
+  return hit;
+}
+function renderStreaks() {
+  const p = Math.min(0.99, Math.max(0.01, val("k-wr") / 100)), q = 1 - p, risk = val("k-risk"), mdd = val("k-mdd");
+  const rows = []; for (let k = 3; k <= 12; k++) rows.push({ k, p50: streakProb(q, k, 50), p100: streakProb(q, k, 100), p250: streakProb(q, k, 250) });
+  const likely = rows.filter(r => r.p100 >= 0.5).pop(), kill = mdd && risk ? Math.ceil(mdd / risk) : null;
+  $("k-head").innerHTML = (likely ? `<b>In your next 100 trades, a run of ${likely.k} losses in a row is more likely than not.</b> At ${money(risk)} a trade that's ${money(likely.k * risk)}` + (mdd ? `, ${pct(likely.k * risk / mdd)} of your ${money(mdd)} drawdown.` : ".") : `<b>At a ${pct(p)} win rate, even 3 losses in a row is unlikely in 100 trades.</b>`)
+    + (kill ? ` Your drawdown is gone after <b>${kill} straight losses</b>${kill <= 12 ? ` (${pct(streakProb(q, kill, 100))} chance within 100 trades).` : "."}` : "");
+  $("k-table").innerHTML = `<thead><tr><th>Losses in a row</th><th class="n">Next 50 trades</th><th class="n">Next 100</th><th class="n">Next 250</th><th class="n">Cost at your size</th></tr></thead><tbody>${rows.map(r => `<tr class="${kill && r.k === kill ? "hl" : ""}"><td>${r.k}${kill && r.k === kill ? ' <span class="neg" style="font-size:12px">ends your account</span>' : ""}</td><td class="n">${pct(r.p50)}</td><td class="n">${pct(r.p100)}</td><td class="n">${pct(r.p250)}</td><td class="n ${mdd && r.k * risk >= mdd ? "neg" : ""}">${money(r.k * risk)}</td></tr>`).join("")}</tbody>`;
+}
+["k-wr", "k-risk", "k-mdd"].forEach(id => $(id).addEventListener("input", renderStreaks));
+
+// ---------- Lesson 4: sizing ----------
+const INST = [["MNQ", "Micro Nasdaq", 2], ["NQ", "Nasdaq", 20], ["MES", "Micro S&P", 5], ["ES", "S&P 500", 50], ["MYM", "Micro Dow", 0.5], ["MGC", "Micro Gold", 10]];
+function renderSizing() {
+  const risk = val("z-risk"), stop = val("z-stop");
+  $("z-table").innerHTML = `<thead><tr><th>Contract</th><th class="n">$ per point</th><th class="n">1 contract risks</th><th class="n">Contracts</th><th class="n">Actual risk</th></tr></thead><tbody>${INST.map(([s, name, pv]) => {
+    const per = stop * pv, n = per > 0 ? Math.floor(risk / per) : 0;
+    return `<tr><td><b>${s}</b> <span class="mut">${name}</span></td><td class="n">$${pv}</td><td class="n">${money(per)}</td><td class="n ${n ? "" : "neg"}">${n || "Too big"}</td><td class="n">${n ? money(n * per) : "–"}</td></tr>`;
+  }).join("")}</tbody>`;
+}
+["z-risk", "z-stop"].forEach(id => $(id).addEventListener("input", renderSizing));
+
+// ---------- Use my journal numbers (signed-in traders) ----------
+(async function () {
+  try {
+    if (!window.supabase || !window.SUPABASE_URL) return;
+    const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    const { data } = await sb.auth.getSession(); if (!data.session) return;
+    const { data: rows } = await sb.from("trades").select("data"); if (!rows) return;
+    const PV = { MNQ: 2, NQ: 20, MES: 5, ES: 50, MYM: 0.5, YM: 5, M2K: 5, RTY: 50, MGC: 10, GC: 100, MCL: 100, CL: 1000 };
+    const ts = rows.map(r => r.data).filter(t => !t.example && t.stop != null && t.entry != null && t.exit != null);
+    const rs = ts.map(t => { const pv = PV[t.inst] || 1, s = t.dir === "short" ? -1 : 1, risk = Math.abs(t.entry - t.stop) * pv * (t.qty || 1), gross = t.csvPnl != null ? t.csvPnl : (t.exit - t.entry) * s * pv * (t.qty || 1); return risk > 0 ? { r: (gross - (t.fees || 0)) / risk, risk, fees: t.fees || 0 } : null; }).filter(Boolean);
+    if (rs.length < 10) { $("j-note").hidden = false; $("j-note").textContent = `Log ${10 - rs.length} more trades with a stop and you can run this on your own numbers.`; return; }
+    const w = rs.filter(x => x.r > 0), l = rs.filter(x => x.r <= 0), avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+    const wr = w.length / rs.length, rr = l.length ? avg(w.map(x => x.r)) / Math.abs(avg(l.map(x => x.r)) || 1) : avg(w.map(x => x.r));
+    const btn = $("use-journal"); btn.hidden = false;
+    btn.addEventListener("click", () => {
+      $("s-wr").value = Math.round(wr * 100); $("s-rr").value = (Math.round(rr * 10) / 10) || 1; $("s-risk").value = Math.round(avg(rs.map(x => x.risk)));
+      $("j-note").hidden = false; $("j-note").textContent = `Using your last ${rs.length} trades with a stop: ${Math.round(wr * 100)}% win rate, ${rr.toFixed(1)}:1 average reward to risk.`;
+      runSim();
+    });
+  } catch (e) {}
+})();
+
+renderExpectancy(); runSim(); renderStreaks(); renderSizing();
+addEventListener("resize", debounce(() => { renderExpectancy(); if (lastSim) { drawPaths(lastSim.res.paths, lastSim.o); runSim(); } }, 200));
+</script>
+</body>
+</html>
