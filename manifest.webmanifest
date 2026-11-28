@@ -1,0 +1,14 @@
+{
+  "name": "Constellation Trade & Co.",
+  "short_name": "Constellation",
+  "description": "Trading journal and live session guard for prop-firm futures traders.",
+  "start_url": "app.html#live",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070a12",
+  "theme_color": "#070a12",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -6,6 +6,12 @@
 <title>Journal · Constellation Trade &amp; Co.</title>
 <meta name="theme-color" content="#070a12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Constellation">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -153,6 +159,42 @@ details.fold:not([open]) { gap: 0; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
 .lock { border: 1px dashed var(--accent); }
+body.live-mode > header, body.live-mode > footer { display: none; }
+body.live-mode main { padding-top: 12px; }
+.live { max-width: 640px; margin: 0 auto; width: 100%; }
+.livebar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.livebar a { font: 600 14px var(--body); color: var(--muted); text-decoration: none; padding: 6px 2px; }
+.livebar .clock { font-size: 20px; }
+.lv-status { border-radius: 18px; padding: 18px 20px; border: 2px solid var(--line); display: flex; flex-direction: column; gap: 6px; background: var(--surface); transition: background .3s, border-color .3s; }
+.lv-status.go { border-color: rgba(61, 220, 151, .55); background: rgba(61, 220, 151, .07); }
+.lv-status.caution { border-color: rgba(255, 159, 67, .6); background: rgba(255, 159, 67, .08); }
+.lv-status.stop { border-color: rgba(255, 107, 107, .65); background: rgba(255, 107, 107, .1); }
+.lv-status.unlocked { border-color: var(--loss); border-style: dashed; background: rgba(255, 159, 67, .08); }
+.lv-kicker { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.lv-status.go .lv-kicker { color: var(--win); } .lv-status.caution .lv-kicker, .lv-status.unlocked .lv-kicker { color: var(--warn); } .lv-status.stop .lv-kicker { color: var(--loss); }
+.lv-title { font: 800 clamp(26px, 6vw, 36px)/1.1 var(--display); }
+.lv-sub { color: #c4cce0; font-size: 15px; }
+.lv-big { font: 500 clamp(40px, 11vw, 60px)/1 var(--mono); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.lv-big small { font: 500 14px var(--body); color: var(--muted); margin-left: 8px; }
+.lv-meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+@media (max-width: 360px) { .lv-meter { padding: 8px 9px; } .lv-meter .v { font-size: 16px; } .lv-log .fields { gap: 8px; } }
+.lv-meter { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lv-meter .v { font: 500 18px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-meter .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; position: relative; }
+.lv-meter .bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; }
+.dots { display: flex; gap: 5px; flex-wrap: wrap; min-height: 12px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--faint); }
+.dots i.on { background: var(--info); border-color: var(--info); }
+.dots i.over { background: var(--loss); border-color: var(--loss); }
+.lv-log .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lv-log input { font-size: 18px; padding: 11px 12px; }
+.btn-big { width: 100%; padding: 15px; font-size: 17px; border-radius: 12px; }
+.btn-big.warnbtn { background: transparent; border: 2px solid var(--loss); color: var(--loss); }
+.lv-trade { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer; align-items: center; }
+.lv-trade:last-child { border-bottom: 0; }
+.golive { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; background: var(--accent); color: var(--accent-ink); font: 700 16px var(--body); padding: 14px; border-radius: 12px; }
+.golive i { width: 9px; height: 9px; border-radius: 50%; background: #c0392b; box-shadow: 0 0 0 3px rgba(192, 57, 43, .25); }
+nav a[href="#live"]::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--loss); margin-right: 6px; vertical-align: 1px; }
 .sm-only { display: none; }
 @media (max-width: 600px) { .hide-sm { display: none; } .sm-only { display: block; } td, th { padding-inline: 6px; } }
 .auth .panel { gap: 14px; padding: 22px; }
@@ -201,7 +243,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="row"><div class="mode" id="mode"><i></i><span>Connecting…</span></div><button type="button" class="primary" id="upgrade" hidden style="padding:6px 12px">Go Pro</button><a class="mode" id="billing" hidden href="#" target="_blank" rel="noopener" style="text-decoration:none">Billing</a><button type="button" class="primary" id="hdr-signup" hidden style="padding:6px 12px">Create free account</button><button type="button" class="ghost" id="signout" hidden style="padding:6px 12px">Sign out</button></div>
     </div>
     <nav aria-label="Views">
-      <a href="#today">Today</a><a href="#journal">Journal</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="learn.html">Learn</a>
+      <a href="#today">Today</a><a href="#live">Live</a><a href="#journal">Journal</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="learn.html">Learn</a>
     </nav>
   </div>
 </header>
@@ -243,6 +285,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       </div>
     </div>
     <div class="status" id="status"></div>
+    <a class="golive" href="#live"><i></i>Start live session</a>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>Today's plan</h2><button type="button" class="ghost" id="plan-edit">Edit</button></div>
       <div class="seg" id="verdict" role="group" aria-label="Verdict">
@@ -254,6 +297,8 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
         <label class="field"><span class="label">Risk per trade $</span><input id="p-risk" type="number" min="0" step="5" inputmode="decimal"></label>
         <label class="field"><span class="label">Max trades</span><input id="p-max" type="number" min="0" step="1" inputmode="numeric"></label>
         <label class="field"><span class="label">Stop for the day at -$</span><input id="p-dll" type="number" min="0" step="10" inputmode="decimal"></label>
+        <label class="field"><span class="label">Cooldown after a loss (min)</span><input id="p-cool" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="field"><span class="label">Fees per trade $</span><input id="p-fees" type="number" min="0" step="0.5" inputmode="decimal"></label>
         <label class="field"><span class="label">Level above</span><input id="p-above" type="number" step="0.25" inputmode="decimal" placeholder="Optional"></label>
         <label class="field"><span class="label">Level below</span><input id="p-below" type="number" step="0.25" inputmode="decimal" placeholder="Optional"></label>
         <label class="field wide"><span class="label">Notes for today</span><textarea id="p-notes" placeholder="News, levels, what to avoid"></textarea></label>
@@ -274,6 +319,41 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="sizer-out" id="sizer"></div>
       <div class="verdict-line" id="sizer-verdict"></div>
     </details>
+  </section>
+
+  <!-- LIVE -->
+  <section data-view="live" class="live" aria-label="Live session" hidden>
+    <div class="livebar"><a href="#today">← Back to journal</a><span class="clock" id="lv-clock"></span><button type="button" class="chip" id="lv-wake" aria-pressed="false">Keep screen on</button></div>
+    <div class="lv-status" id="lv-status" role="status" aria-live="polite"></div>
+    <div class="lv-meters" id="lv-meters"></div>
+    <div class="panel" id="lv-rules" hidden>
+      <h2>Tick your checklist</h2>
+      <div class="rules" id="lv-rules-list"></div>
+    </div>
+    <div class="panel" id="lv-unlock" hidden>
+      <h2>Trading anyway?</h2>
+      <p class="note" style="margin:0">Write down why. It unlocks one trade, and it goes in your audit so future you can judge it.</p>
+      <textarea id="lv-reason" placeholder="e.g. A+ setup at my level, full size risk is still inside my daily stop"></textarea>
+      <div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="lv-unlock-cancel">Stay locked</button><button type="button" class="danger" id="lv-unlock-go" style="border:1px solid var(--loss)">Unlock one trade</button></div>
+    </div>
+    <div class="panel lv-log">
+      <div class="row" style="justify-content:space-between"><h2>Log a trade</h2><span class="note" id="lv-inst"></span></div>
+      <div class="seg" id="lv-dir" role="group" aria-label="Direction" style="align-self:stretch;display:grid;grid-template-columns:1fr 1fr"><button type="button" data-d="long" aria-pressed="true">Long</button><button type="button" data-d="short" aria-pressed="false">Short</button></div>
+      <div class="fields">
+        <label class="field"><span class="label">Entry</span><input id="lv-entry" type="number" step="0.25" inputmode="decimal"></label>
+        <label class="field"><span class="label">Exit</span><input id="lv-exit" type="number" step="0.25" inputmode="decimal"></label>
+        <label class="field"><span class="label">Contracts</span><input id="lv-qty" type="number" min="1" step="1" inputmode="numeric"></label>
+        <label class="field"><span class="label">Stop (pts)</span><input id="lv-pts" type="number" min="0" step="0.25" inputmode="decimal" placeholder="optional"></label>
+      </div>
+      <div class="chipset" id="lv-setups" role="group" aria-label="Setup"></div>
+      <div class="verdict-line" id="lv-prev"></div>
+      <button type="button" class="primary btn-big" id="lv-log">Log trade</button>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Today</h2><span class="note" id="lv-count"></span></div>
+      <div id="lv-list"></div>
+    </div>
+    <div class="banner" id="lv-install" hidden><span>Add this to your Home Screen so it opens full screen: in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. On iPad you can keep it open beside your platform in Split View.</span><button type="button" class="ghost" id="lv-install-x" style="padding:4px 10px">Got it</button></div>
   </section>
 
   <!-- JOURNAL -->
@@ -415,7 +495,7 @@ let plan = defaultPlan();
 let mode = "loading"; // loading | live | demo
 let col = null; // db collection for this viewer
 function defaultPlan() {
-  return { kind: "plan", date: today(), session: "ny", start: "14:30", end: "15:30", inst: "MNQ", risk: 50, max: 2, dll: 150, verdict: "TRADE SMALL", above: "", below: "", notes: "", rules: DEFAULT_RULES.map(t => ({ t, ok: false })) };
+  return { kind: "plan", date: today(), session: "ny", start: "14:30", end: "15:30", inst: "MNQ", risk: 50, max: 2, dll: 150, cooldown: 10, fees: 0, verdict: "TRADE SMALL", above: "", below: "", notes: "", rules: DEFAULT_RULES.map(t => ({ t, ok: false })) };
 }
 
 function exampleTrades() {
@@ -452,7 +532,7 @@ let userId = null;
 let planTimer = null;
 function queuePlanSave() {
   plan.planSet = true;
-  renderToday();
+  renderToday(); renderLive();
   if (mode !== "live") return;
   clearTimeout(planTimer);
   planTimer = setTimeout(async () => {
@@ -638,13 +718,16 @@ function toast(msg) {
 }
 
 // ---------------- routing ----------------
-const VIEWS = ["today", "journal", "stats", "audit", "sky"];
+const VIEWS = ["today", "live", "journal", "stats", "audit", "sky"];
+const curView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
   const out = mode === "signedout";
   document.querySelector("nav").hidden = out;
   document.querySelectorAll("section[data-view]").forEach(s => { s.hidden = out || s.dataset.view !== v; });
   document.querySelectorAll("nav a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false"));
+  document.body.classList.toggle("live-mode", v === "live" && !out);
+  if (v === "live") { renderLive(); syncWake(); } else { releaseWake(); document.title = baseTitle; }
   if (v === "stats") drawEquity();
   if (v === "sky") { skyResize(); }
 }
@@ -676,6 +759,10 @@ function sessionTimes() {
   if (!k) return { start: plan.start || "", end: plan.end || "" };
   const S = SESSIONS[k], n = new Date();
   return { start: hm(zoned(n.getFullYear(), n.getMonth() + 1, n.getDate(), S.start, S.tz)), end: hm(zoned(n.getFullYear(), n.getMonth() + 1, n.getDate(), S.end, S.tz)) };
+}
+function marketClosed() {
+  const ny = wallParts(new Date(), "America/New_York"), m = ny.h * 60 + ny.mi;
+  return ny.wd === "Sat" || (ny.wd === "Sun" && m < 1080) || (ny.wd === "Fri" && m >= 1020);
 }
 function marketState() {
   // CME equity futures: Sunday 18:00 to Friday 17:00 New York time, with a daily break 17:00–18:00.
@@ -724,7 +811,7 @@ const bindPlan = (id, key, isNum) => {
   el.addEventListener("input", () => { plan[key] = isNum ? (el.value === "" ? "" : Number(el.value)) : el.value; queuePlanSave(); });
 };
 bindPlan("p-start", "start"); bindPlan("p-end", "end"); bindPlan("p-inst", "inst"); bindPlan("p-risk", "risk", true);
-bindPlan("p-max", "max", true); bindPlan("p-dll", "dll", true); bindPlan("p-above", "above", true); bindPlan("p-below", "below", true); bindPlan("p-notes", "notes");
+bindPlan("p-max", "max", true); bindPlan("p-dll", "dll", true); bindPlan("p-cool", "cooldown", true); bindPlan("p-fees", "fees", true); bindPlan("p-above", "above", true); bindPlan("p-below", "below", true); bindPlan("p-notes", "notes");
 document.getElementById("p-inst").addEventListener("change", () => { plan.inst = document.getElementById("p-inst").value; queuePlanSave(); });
 document.querySelectorAll("#verdict button").forEach(b => b.addEventListener("click", () => { plan.verdict = b.dataset.v; queuePlanSave(); }));
 ["s-stop", "s-target"].forEach(id => document.getElementById(id).addEventListener("input", renderSizer));
@@ -737,7 +824,7 @@ document.getElementById("new-rule").addEventListener("keydown", e => { if (e.key
 function syncPlanInputs() {
   const set = (id, v) => { const el = document.getElementById(id); if (document.activeElement !== el) el.value = v ?? ""; };
   set("p-start", plan.start); set("p-end", plan.end); set("p-inst", plan.inst); set("p-risk", plan.risk); set("p-max", plan.max);
-  set("p-dll", plan.dll); set("p-above", plan.above); set("p-below", plan.below); set("p-notes", plan.notes);
+  set("p-dll", plan.dll); set("p-cool", plan.cooldown ?? 10); set("p-fees", plan.fees ?? 0); set("p-above", plan.above); set("p-below", plan.below); set("p-notes", plan.notes);
   document.querySelectorAll("#verdict button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === plan.verdict)));
 }
 function renderToday() {
@@ -1112,10 +1199,11 @@ const AUDIT_RULES = {
   maxtrades: "Over max trades",
   afterdll: "After loss limit hit",
   lowrr: "Planned under 2R",
-  quick: "Within 10 min of a loss",
+  quick: "Within cooldown after a loss",
+  override: "Traded through a lockout",
   selfbroke: "You marked: broke plan"
 };
-const snapPlan = () => ({ risk: plan.risk, max: plan.max, dll: plan.dll, ...sessionTimes() });
+const snapPlan = () => ({ risk: plan.risk, max: plan.max, dll: plan.dll, cooldown: plan.cooldown ?? 10, ...sessionTimes() });
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
 function auditTrades() {
   const byDay = {}; sorted().forEach(t => (byDay[t.date] = byDay[t.date] || []).push(t));
@@ -1131,8 +1219,10 @@ function auditTrades() {
       if (max && i >= max) f.push("maxtrades");
       if (dll && cum <= -dll) f.push("afterdll");
       if (t.stop != null && t.target != null && t.entry !== t.stop) { const rr = Math.abs(t.target - t.entry) / Math.abs(t.entry - t.stop); if (rr < 1.995) f.push("lowrr"); }
-      if (lastLoss != null && m != null && m >= lastLoss && m - lastLoss <= 10) f.push("quick");
-      if (t.followed === false) f.push("selfbroke");
+      const cool = p.cooldown ?? 10;
+      if (cool && lastLoss != null && m != null && m >= lastLoss && m - lastLoss < cool) f.push("quick");
+      if (t.override) f.push("override");
+      if (t.followed === false && !t.override) f.push("selfbroke");
       out.push({ t, c, f });
       cum += c.pnl; if (c.pnl < 0 && m != null) lastLoss = m;
     });
@@ -1465,8 +1555,190 @@ document.getElementById("csv-go").addEventListener("click", async () => {
   document.getElementById("review").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+// ---------------- LIVE SESSION ----------------
+// A focused screen for during the session: shows whether you're allowed to trade right now,
+// enforces cooldown after a loss and locks out at your limits. Overriding needs a written reason,
+// which is saved on the next trade and flagged in the audit.
+const baseTitle = document.title;
+let lvDir = "long", lvSetup = "", lvPrevMode = null, lvUnlockOpen = false;
+const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return h ? `${h}:${p2(m)}:${p2(x)}` : `${m}:${p2(x)}`; };
+function todayAt(hhmm) { const [h, m] = String(hhmm).split(":").map(Number), d = new Date(); d.setHours(h || 0, m || 0, 0, 0); return d.getTime(); }
+function liveState() {
+  const now = Date.now(), mins = new Date().getHours() * 60 + new Date().getMinutes();
+  const td = sorted().filter(t => t.date === today() && !t.example);
+  const net = td.reduce((s, t) => s + calc(t).pnl, 0), n = td.length;
+  const max = Number(plan.max) || 0, dll = Number(plan.dll) || 0, cool = Number(plan.cooldown ?? 10) || 0;
+  const { start, end } = sessionTimes(), sm = toMin(start), em = toMin(end), valid = sm != null && em != null && sm < em;
+  let lock = null;
+  if (marketClosed()) lock = { key: "closed", title: "Markets are closed", sub: marketState() };
+  else if (plan.verdict === "SIT OUT") lock = { key: "sitout", title: "Sit out today", sub: "Your plan says no trades today. Review and journal instead." };
+  else if (dll && net <= -dll) lock = { key: "dll", title: "Daily stop hit", sub: `You're at ${smoney(net)} against a ${money(-dll)} stop. Close the platform.` };
+  else if (max && n >= max) lock = { key: "max", title: "Max trades taken", sub: `${n} of ${max}. That's the day. Come back tomorrow.` };
+  else if (valid && mins >= em) lock = { key: "ended", title: "Session over", sub: `Your session ended at ${end}. Anything now is outside your plan.` };
+  else if (valid && mins < sm) lock = { key: "early", title: "Not yet", sub: `Your session opens at ${start}. Mark your levels and wait.`, until: todayAt(start) };
+  const lastLoss = [...td].reverse().find(t => calc(t).pnl < 0);
+  const lossAt = lastLoss ? (lastLoss.loggedAt || todayAt(lastLoss.time || "00:00")) : 0;
+  const coolLeft = lastLoss && cool ? Math.max(0, lossAt + cool * 60000 - now) : 0;
+  const unlocked = plan.unlock && plan.unlock.date === today() ? plan.unlock : null;
+  const rulesLeft = plan.rules.filter(r => !r.ok).length;
+  let st;
+  if (lock && lock.key === "closed") st = "stop";
+  else if (unlocked && (lock || coolLeft)) st = "unlocked";
+  else if (lock) st = "stop";
+  else if (coolLeft) st = "cool";
+  else if (rulesLeft && !n) st = "rules";
+  else if (max && n === max - 1) st = "last";
+  else st = "go";
+  return { td, net, n, max, dll, cool, start, end, sm, em, valid, lock, coolLeft, unlocked, rulesLeft, st, sessionEnd: valid ? todayAt(end) : 0 };
+}
+function renderLive() {
+  const el = document.getElementById("lv-status"); if (!el) return;
+  const S = liveState(), now = Date.now();
+  document.getElementById("lv-clock").textContent = hm(new Date());
+  document.getElementById("lv-inst").textContent = `${plan.inst} · $${PV[plan.inst] || 1}/pt · risk ${money(Number(plan.risk) || 0)}`;
+  let cls = "go", kick = "Clear", title = "Clear to trade", sub = "Wait for your level. No setup, no trade.", big = "";
+  const sessLeft = S.sessionEnd ? S.sessionEnd - now : 0;
+  if (S.st === "stop") { cls = "stop"; kick = S.lock.key === "closed" ? "Closed" : "Locked"; title = S.lock.title; sub = S.lock.sub; if (S.lock.until) big = `${mmss(S.lock.until - now)}<small>until your session</small>`; }
+  else if (S.st === "unlocked") { cls = "unlocked"; kick = "Unlocked for one trade"; title = S.lock ? S.lock.title : "Cooling down"; sub = `Your reason: “${esc(S.unlocked.reason)}”. The next trade you log is flagged in your audit.`; }
+  else if (S.st === "cool") { cls = "caution"; kick = "Cooldown"; title = "Let that loss go"; sub = "Walk away from the chart. Revenge trades are the most expensive ones in most journals."; big = `${mmss(S.coolLeft)}<small>left</small>`; }
+  else if (S.st === "rules") { cls = "caution"; kick = "Before your first trade"; title = "Tick your checklist"; sub = `${S.rulesLeft} rule${S.rulesLeft > 1 ? "s" : ""} left. It takes ten seconds.`; }
+  else if (S.st === "last") { cls = "caution"; kick = "Last trade"; title = "One trade left"; sub = "Make it your A+ setup, or don't take it."; if (sessLeft > 0) big = `${mmss(sessLeft)}<small>left in session</small>`; }
+  else if (sessLeft > 0) big = `${mmss(sessLeft)}<small>left in session</small>`;
+  const canUnlock = (S.st === "stop" && S.lock.key !== "closed") || S.st === "cool";
+  el.className = "lv-status " + cls;
+  el.innerHTML = `<span class="lv-kicker">${kick}</span><span class="lv-title">${esc(title)}</span><span class="lv-sub">${sub}</span>${big ? `<span class="lv-big">${big}</span>` : ""}
+    ${canUnlock && !lvUnlockOpen ? `<button type="button" class="ghost" id="lv-anyway" style="align-self:flex-start;margin-top:6px;font-size:13px">I'm trading anyway</button>` : ""}`;
+  document.getElementById("lv-anyway")?.addEventListener("click", () => { lvUnlockOpen = true; renderLive(); document.getElementById("lv-reason").focus(); });
+  document.getElementById("lv-unlock").hidden = !(canUnlock && lvUnlockOpen);
+  if (!canUnlock) lvUnlockOpen = false;
+  // meters
+  const lossPct = S.dll ? Math.min(100, Math.max(0, -S.net) / S.dll * 100) : 0;
+  const sessPct = S.valid ? Math.min(100, Math.max(0, (now - todayAt(S.start)) / (todayAt(S.end) - todayAt(S.start)) * 100)) : 0;
+  const dots = S.max ? Array.from({ length: Math.max(S.max, S.n) }, (_, i) => `<i class="${i < S.n ? (i >= S.max ? "over" : "on") : ""}"></i>`).join("") : "";
+  document.getElementById("lv-meters").innerHTML = `
+    <div class="lv-meter"><span class="label">Trades</span><span class="v">${S.n}${S.max ? ` / ${S.max}` : ""}</span><div class="dots">${dots}</div></div>
+    <div class="lv-meter"><span class="label">P&amp;L today</span><span class="v ${cls_(S.net)}">${smoney(S.net)}</span><div class="bar"><i style="width:${lossPct}%;background:${lossPct >= 100 ? "var(--loss)" : lossPct >= 66 ? "var(--warn)" : "var(--loss)"};opacity:${lossPct ? 1 : 0}"></i></div><span class="note" style="font-size:11px">${S.dll ? `stop at ${money(-S.dll)}` : "no daily stop set"}</span></div>
+    <div class="lv-meter"><span class="label">Session</span><span class="v" style="font-size:15px">${esc(S.start || "--:--")}–${esc(S.end || "--:--")}</span><div class="bar"><i style="width:${sessPct}%;background:var(--info)"></i></div></div>`;
+  // checklist
+  const rb = document.getElementById("lv-rules"); rb.hidden = S.st !== "rules";
+  const sig = plan.rules.map(r => r.t + (r.ok ? 1 : 0)).join("|");
+  if (!rb.hidden && rb.dataset.sig !== sig) {
+    rb.dataset.sig = sig;
+    const list = document.getElementById("lv-rules-list"); list.innerHTML = "";
+    plan.rules.forEach(r => {
+      const l = document.createElement("label"); l.innerHTML = `<input type="checkbox"><span style="flex:1"></span>`;
+      l.querySelector("span").textContent = r.t; const cb = l.querySelector("input"); cb.checked = r.ok;
+      cb.addEventListener("change", () => { r.ok = cb.checked; queuePlanSave(); });
+      list.appendChild(l);
+    });
+  }
+  // log button reflects state
+  const btn = document.getElementById("lv-log"), breaking = (S.st === "stop" && S.lock.key !== "closed") || S.st === "cool";
+  btn.textContent = breaking ? "Log trade (breaks your plan)" : S.st === "unlocked" ? "Log trade (flagged)" : "Log trade";
+  btn.className = "btn-big " + (breaking ? "warnbtn" : "primary");
+  // title + alerts
+  document.title = (cls === "stop" ? "⛔ " : cls === "go" ? "🟢 " : "🟠 ") + (S.st === "cool" ? mmss(S.coolLeft) + " · " : "") + "Live · Constellation";
+  if (curView() !== "live") document.title = baseTitle;
+  if (lvPrevMode && lvPrevMode !== S.st && (S.st === "stop" || S.st === "cool") && curView() === "live") alertBeep(S.st === "stop" ? 2 : 1);
+  lvPrevMode = S.st;
+  renderLiveList(S); previewLive();
+}
+const cls_ = v => v > 0 ? "pos" : v < 0 ? "neg" : "mut";
+function renderLiveList(S) {
+  const list = document.getElementById("lv-list"), sig = S.td.map(t => t.id + calc(t).pnl + (t.override ? 1 : 0)).join("|");
+  if (list.dataset.sig === sig && list.innerHTML) return; list.dataset.sig = sig;
+  document.getElementById("lv-count").textContent = S.n ? `${S.n} trade${S.n > 1 ? "s" : ""} · ${smoney(S.net)}` : "";
+  if (!S.n) { list.innerHTML = `<div class="note">Trades you log here appear in your journal straight away. Review them after the session.</div>`; return; }
+  list.innerHTML = [...S.td].reverse().map(t => { const c = calc(t); return `<div class="lv-trade" data-id="${esc(t.id)}" tabindex="0"><span><span class="num mut">${esc(t.time || "")}</span> ${t.dir === "short" ? "Short" : "Long"} ${t.qty} · <span class="num mut">${t.entry} → ${t.exit}</span>${t.override ? ' <span class="tag mis">override</span>' : ""}</span><span class="num ${cls_(c.pnl)}">${smoney(c.pnl)}</span></div>`; }).join("");
+  list.querySelectorAll(".lv-trade").forEach(r => { const go = () => editTrade(r.dataset.id); r.addEventListener("click", go); r.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); });
+}
+function lvDefaults() {
+  let q = "", pts = "";
+  try { q = localStorage.getItem("ct-qty") || ""; pts = localStorage.getItem("ct-stoppts") || ""; } catch (e) {}
+  if (!q) { const pv = PV[plan.inst] || 1, risk = Number(plan.risk) || 0; q = pts && risk ? String(Math.max(1, Math.floor(risk / (Number(pts) * pv)))) : "1"; }
+  const qi = document.getElementById("lv-qty"), pi = document.getElementById("lv-pts");
+  if (!qi.value) qi.value = q; if (!pi.value && pts) pi.value = pts;
+}
+function renderLiveSetups() {
+  const box = document.getElementById("lv-setups");
+  box.innerHTML = knownSetups().map(x => `<button type="button" class="chip pick" aria-pressed="${lvSetup === x}">${esc(x)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { lvSetup = lvSetup === b.textContent ? "" : b.textContent; renderLiveSetups(); }));
+}
+function lvTrade() {
+  const g = id => num(document.getElementById(id).value), entry = g("lv-entry"), exit = g("lv-exit"), qty = Math.max(1, Math.round(g("lv-qty") || 1)), pts = g("lv-pts");
+  const s = lvDir === "short" ? -1 : 1;
+  return { kind: "trade", source: "live", live: true, date: today(), time: hm(new Date()), loggedAt: Date.now(), inst: plan.inst || "MNQ", dir: lvDir, qty, entry, exit,
+    stop: entry != null && pts > 0 ? Math.round((entry - s * pts) * 100) / 100 : null, target: null, fees: Number(plan.fees) || 0,
+    setup: lvSetup || "No setup named", followed: null, mistakes: [], note: "" };
+}
+function previewLive() {
+  const t = lvTrade(), el = document.getElementById("lv-prev");
+  if (t.entry == null || t.exit == null) { el.innerHTML = `<span class="mut">Entry and exit work out the result. Add your stop for R.</span>`; return; }
+  const c = calc(t), S = liveState(), after = S.net + c.pnl;
+  el.innerHTML = `<span class="num ${cls_(c.pnl)}">${smoney(c.pnl)}${c.r != null ? " · " + fmtR(c.r) : ""}</span> <span class="mut">· day would be ${smoney(after)}${S.dll && after <= -S.dll ? ' <span class="neg">· daily stop hit</span>' : ""}</span>`;
+}
+document.querySelectorAll("#lv-dir button").forEach(b => b.addEventListener("click", () => { lvDir = b.dataset.d; document.querySelectorAll("#lv-dir button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); previewLive(); }));
+["lv-entry", "lv-exit", "lv-qty", "lv-pts"].forEach(id => document.getElementById(id).addEventListener("input", previewLive));
+document.getElementById("lv-log").addEventListener("click", async () => {
+  const t = lvTrade();
+  if (t.entry == null || t.exit == null) return toast("Add your entry and exit first");
+  const S = liveState(), breaking = (S.st === "stop" && S.lock.key !== "closed") || S.st === "cool";
+  if (S.unlocked && (S.lock || S.coolLeft)) { t.override = S.unlocked.reason; t.lockKey = S.unlocked.key; t.followed = false; }
+  else if (breaking) { t.override = "No reason given"; t.lockKey = S.st === "cool" ? "cool" : S.lock.key; t.followed = false; }
+  if (plan.unlock) { delete plan.unlock; queuePlanSave(); }
+  t.planSnap = snapPlan();
+  t.id = "t-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); t.created = Date.now();
+  try { localStorage.setItem("ct-qty", String(t.qty)); const pts = num(document.getElementById("lv-pts").value); if (pts > 0) localStorage.setItem("ct-stoppts", String(pts)); } catch (e) {}
+  document.getElementById("lv-entry").value = ""; document.getElementById("lv-exit").value = ""; lvSetup = ""; renderLiveSetups();
+  await saveTrade(t, true);
+  toast(`Logged ${smoney(calc(t).pnl)}${t.override ? " · flagged in your audit" : ""}`);
+});
+document.getElementById("lv-unlock-cancel").addEventListener("click", () => { lvUnlockOpen = false; document.getElementById("lv-reason").value = ""; renderLive(); });
+document.getElementById("lv-unlock-go").addEventListener("click", () => {
+  const reason = document.getElementById("lv-reason").value.trim();
+  if (reason.length < 8) return toast("Write a real reason. At least a sentence.");
+  const S = liveState();
+  plan.unlock = { date: today(), reason, key: S.st === "cool" ? "cool" : S.lock?.key || "", at: Date.now() };
+  lvUnlockOpen = false; document.getElementById("lv-reason").value = ""; queuePlanSave();
+});
+// sound + vibration on entering cooldown or lockout
+let audioCtx = null;
+document.addEventListener("pointerdown", () => { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {} }, { once: false, passive: true });
+function alertBeep(times) {
+  try { navigator.vibrate?.(times > 1 ? [180, 120, 180] : 200); } catch (e) {}
+  if (!audioCtx) return;
+  try {
+    for (let i = 0; i < times; i++) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.28;
+      o.frequency.value = times > 1 ? 520 : 660; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
+      o.start(t0); o.stop(t0 + 0.24);
+    }
+  } catch (e) {}
+}
+// keep the screen awake during the session
+let wakeLock = null, wantWake = false;
+try { wantWake = localStorage.getItem("ct-wake") === "1"; } catch (e) {}
+async function syncWake() {
+  const b = document.getElementById("lv-wake"); b.setAttribute("aria-pressed", String(wantWake)); b.hidden = !("wakeLock" in navigator);
+  if (!wantWake || curView() !== "live" || document.visibilityState !== "visible") return;
+  try { if (!wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch (e) {}
+}
+function releaseWake() { try { wakeLock?.release(); } catch (e) {} wakeLock = null; }
+document.getElementById("lv-wake").addEventListener("click", () => { wantWake = !wantWake; try { localStorage.setItem("ct-wake", wantWake ? "1" : "0"); } catch (e) {} if (!wantWake) releaseWake(); syncWake(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncWake(); if (curView() === "live") renderLive(); } });
+// install hint (not shown when already running from the home screen)
+(function () {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let seen = false; try { seen = localStorage.getItem("ct-install-x") === "1"; } catch (e) {}
+  document.getElementById("lv-install").hidden = standalone || seen;
+  document.getElementById("lv-install-x").addEventListener("click", () => { document.getElementById("lv-install").hidden = true; try { localStorage.setItem("ct-install-x", "1"); } catch (e) {} });
+})();
+setInterval(() => { if (curView() === "live" && mode !== "signedout") renderLive(); }, 1000);
+lvDefaults(); renderLiveSetups();
+
 // ---------------- render ----------------
-function renderAll() { renderToday(); renderJournal(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
+function renderAll() { renderToday(); renderLive(); renderJournal(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
 resetForm(); renderAll(); route(); requestAnimationFrame(skyFrame);
 window.addEventListener("resize", () => { drawEquity(); });
 connect();
