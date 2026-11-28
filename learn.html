@@ -103,7 +103,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
 <header class="top">
   <div class="wrap">
     <a class="brand" href="./"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="18" r="2.5" fill="#f2b84b"/><circle cx="16" cy="8" r="2" fill="#7fb0ff"/><circle cx="22" cy="19" r="2.5" fill="#3ddc97"/><path d="M7 18L16 8L22 19" stroke="#4f5977" stroke-width="1" fill="none"/></svg>Constellation</a>
-    <nav class="links" aria-label="Site"><a href="learn.html" aria-current="page">Learn</a><a href="./#pricing">Pricing</a><a class="cta" href="app.html">Open journal</a></nav>
+    <nav class="links" aria-label="Site"><a href="lab.html">Strategy Lab</a><a href="learn.html" aria-current="page">Learn</a><a href="./#pricing">Pricing</a><a class="cta" href="app.html">Open journal</a></nav>
   </div>
 </header>
 
@@ -229,7 +229,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
       <h2>Research library</h2>
       <div class="panel soon">
         <p>Backtest studies will be published here only once they've actually been run, each with its full method: instrument, dates, data source, exact rules, costs and slippage, sample size and out-of-sample results. Losing and inconclusive results get published too. First up: the break-and-retest on Micro Nasdaq at the New York open.</p>
-        <div class="row"><a href="app.html" style="text-decoration:none"><button type="button" class="primary">Start your free journal</button></a><span class="note">Your own trades are the best research you have.</span></div>
+        <div class="row"><a href="lab.html" style="text-decoration:none"><button type="button" class="primary">Test your own strategy in the Strategy Lab</button></a><span class="note">Your rules, run on years of real 5-minute Nasdaq data.</span></div>
       </div>
     </section>
   </article>
@@ -474,6 +474,13 @@ function renderSizing() {
   } catch (e) {}
 })();
 
+(function prefill() {
+  const q = new URLSearchParams(location.search), set = (id, v) => { if (v != null && v !== "" && isFinite(+v)) $(id).value = v; };
+  if (!q.has("wr")) return;
+  set("s-wr", q.get("wr")); set("s-rr", q.get("rr")); set("s-risk", q.get("risk")); set("s-tpd", q.get("tpd"));
+  set("k-wr", q.get("wr")); set("k-risk", q.get("risk"));
+  $("j-note").hidden = false; $("j-note").textContent = `Filled in from your Strategy Lab backtest: ${q.get("wr")}% win rate, ${q.get("rr")}:1 average reward to risk.`;
+})();
 renderExpectancy(); runSim(); renderStreaks(); renderSizing();
 addEventListener("resize", debounce(() => { renderExpectancy(); if (lastSim) { drawPaths(lastSim.res.paths, lastSim.o); runSim(); } }, 200));
 </script>

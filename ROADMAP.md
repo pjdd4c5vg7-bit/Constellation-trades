@@ -21,6 +21,9 @@ Interactive lessons where every number is computed live from the trader's inputs
 ## Phase 2.5 — Live session mode ✅
 A focused screen for during the session (`app.html#live`): clear / cooldown / locked states, trades left, P&L against the daily stop, session timer, two-tap logging, cooldown after a loss, lockout at max trades, daily stop and session end. Overriding needs a written reason that's stored on the trade and flagged in the audit. Installable to the home screen; works in iPad Split View. The browser extension will reuse this logic.
 
+## Phase 2.6 — Strategy Lab ✅
+Rule builder (break & retest of key levels, opening range breakout, level rejection, EMA trend pullback) with stops, targets, breakeven, time windows in New York or UK time, sizing and costs. Runs over 5-minute Nasdaq 100 history built by a GitHub Action from Dukascopy and refreshed every weekday. Reports win rate, expectancy, drawdown, losing streaks, first-half vs second-half, time-of-day, weekday, setup and monthly breakdowns, full trade list and CSV. Feeds its numbers into the prop evaluation simulator. Strategies save to the trader's account and share by link.
+
 ## Phase 3 — Browser extension (Chrome, Manifest V3)
 - Signs in with the same Supabase account and reads that day's plan and trades.
 - **Rule warnings**: a small overlay on TradingView and Tradovate showing trades left, P&L vs loss limit and time left in the session window; turns red and warns when the plan says stop. It never places, blocks or changes orders.

@@ -55,3 +55,21 @@ alter table public.subscriptions enable row level security;
 drop policy if exists "Read own subscription" on public.subscriptions;
 create policy "Read own subscription" on public.subscriptions
   for select to authenticated using (auth.uid() = user_id);
+
+-- Strategy Lab: saved strategies, private to each trader.
+create table if not exists public.strategies (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  id text not null,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.strategies enable row level security;
+drop policy if exists "Own strategies: read" on public.strategies;
+drop policy if exists "Own strategies: insert" on public.strategies;
+drop policy if exists "Own strategies: update" on public.strategies;
+drop policy if exists "Own strategies: delete" on public.strategies;
+create policy "Own strategies: read" on public.strategies for select to authenticated using ((select auth.uid()) = user_id);
+create policy "Own strategies: insert" on public.strategies for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "Own strategies: update" on public.strategies for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "Own strategies: delete" on public.strategies for delete to authenticated using ((select auth.uid()) = user_id);

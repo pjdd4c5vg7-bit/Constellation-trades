@@ -1,0 +1,46 @@
+name: Nasdaq data
+
+# Builds the Strategy Lab's price history (data/nasdaq) and refreshes it every weekday morning.
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/fetch_nasdaq.py", ".github/workflows/nasdaq-data.yml", "data/nasdaq/rebuild"]
+  schedule:
+    - cron: "23 6 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Rebuild from this date (YYYY-MM-DD). Leave empty to refresh the latest year."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nasdaq-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build price history
+        run: |
+          START="${{ github.event.inputs.start }}"
+          if [ -z "$START" ] && [ ! -f data/nasdaq/index.json ]; then START="2023-01-01"; fi
+          python scripts/fetch_nasdaq.py --start "$START" || echo "::warning::Data build failed, see data/nasdaq/status.json"
+      - name: Save to the repo
+        run: |
+          git config user.name "constellation-data"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nasdaq
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Update Nasdaq price history"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          exit 1

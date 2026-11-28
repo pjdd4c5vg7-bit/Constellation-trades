@@ -7,6 +7,8 @@ A trading journal for prop-firm futures traders: plan the session, log every tra
 | File | What it is |
 |---|---|
 | `index.html` | The landing page: sign-up, demo, quick pass simulator, pricing, FAQ |
+| `lab.html`, `lab-engine.js` | Strategy Lab: build rules, backtest them on 5-minute Nasdaq history |
+| `data/nasdaq/` | Nasdaq 100 5-minute history used by the Lab (built and refreshed by `.github/workflows/nasdaq-data.yml` running `scripts/fetch_nasdaq.py`) |
 | `learn.html` | Free lessons: expectancy, prop evaluation simulator, losing streaks, sizing |
 | `privacy.html`, `terms.html` | Privacy policy and terms of use (set `CONTACT_EMAIL` in `config.js`) |
 | `favicon.svg`, `og.png` | Browser icon and the preview image shown when the link is shared |
