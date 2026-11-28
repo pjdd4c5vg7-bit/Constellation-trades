@@ -133,6 +133,23 @@ canvas.chart { width: 100%; height: 220px; display: block; }
 .sky-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sky-legend i { width: 8px; height: 8px; border-radius: 50%; }
 .coach-out { white-space: pre-wrap; font-size: 15px; line-height: 1.6; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-height: 120px; }
+.day .dayline { font: 700 22px/1.2 var(--display); margin-top: 4px; }
+.clock { font: 500 28px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); }
+.chipset .chip.pick[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.plan-sum .kpi { background: var(--surface-2); }
+details.fold > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary h2::before { content: "▸ "; color: var(--faint); }
+details.fold[open] > summary h2::before { content: "▾ "; }
+details.fold:not([open]) { gap: 0; }
+.howto { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.howto b { color: var(--fg); }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px; border: 1.5px dashed var(--line); border-radius: 12px; cursor: pointer; text-align: center; }
+.drop.over, .drop:hover { border-color: var(--accent); }
+.drop b { color: var(--accent); font: 700 16px var(--body); }
+.drop span { font-size: 13px; color: var(--muted); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
 .lock { border: 1px dashed var(--accent); }
 .flagrow td:first-child { width: 1%; }
 .toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 20; }
@@ -175,54 +192,70 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
   <!-- TODAY -->
   <section data-view="today" aria-label="Today">
-    <div class="status" id="status"></div>
-    <div class="grid2">
-      <div class="panel">
-        <h2>Session plan</h2>
-        <p>Set it before the session. It decides your size and when you stop.</p>
-        <div>
-          <div class="label" style="margin-bottom:6px">Verdict</div>
-          <div class="seg" id="verdict">
-            <button type="button" data-v="TRADE">Trade</button><button type="button" data-v="TRADE SMALL">Trade small</button><button type="button" data-v="SIT OUT">Sit out</button>
-          </div>
-        </div>
-        <div class="fields">
-          <label class="field"><span class="label">Session start</span><input id="p-start" type="time"></label>
-          <label class="field"><span class="label">Session end</span><input id="p-end" type="time"></label>
-          <label class="field"><span class="label">Instrument</span><select id="p-inst"></select></label>
-          <label class="field"><span class="label">Risk per trade $</span><input id="p-risk" type="number" min="0" step="5" inputmode="decimal"></label>
-          <label class="field"><span class="label">Max trades</span><input id="p-max" type="number" min="0" step="1" inputmode="numeric"></label>
-          <label class="field"><span class="label">Daily loss limit $</span><input id="p-dll" type="number" min="0" step="10" inputmode="decimal"></label>
-          <label class="field"><span class="label">Level above</span><input id="p-above" type="number" step="0.25" inputmode="decimal" placeholder="Resistance"></label>
-          <label class="field"><span class="label">Level below</span><input id="p-below" type="number" step="0.25" inputmode="decimal" placeholder="Support"></label>
-          <label class="field wide"><span class="label">Notes for today</span><textarea id="p-notes" placeholder="Events, the story of the day, what to avoid"></textarea></label>
-        </div>
+    <div class="panel day">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div><div class="label" id="d-date"></div><div class="dayline" id="d-session"></div><div class="note" id="d-state"></div></div>
+        <div class="clock" id="d-clock"></div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-        <div class="panel">
-          <h2>Position sizer</h2>
-          <p>Put your stop where the idea is wrong, then see if it fits your risk.</p>
-          <div class="fields">
-            <label class="field"><span class="label">Stop distance (pts)</span><input id="s-stop" type="number" min="0" step="0.25" value="25" inputmode="decimal"></label>
-            <label class="field"><span class="label">Target distance (pts)</span><input id="s-target" type="number" min="0" step="0.25" value="75" inputmode="decimal"></label>
-          </div>
-          <div class="sizer-out" id="sizer"></div>
-          <div class="verdict-line" id="sizer-verdict"></div>
-        </div>
-        <div class="panel">
-          <h2>Rules check</h2>
-          <p>Tick each one before your first trade.</p>
-          <div class="rules" id="rules"></div>
-          <div class="row"><input id="new-rule" type="text" placeholder="Add a rule" style="flex:1 1 180px"><button type="button" id="add-rule">Add</button></div>
-        </div>
+      <div class="chipset" id="sess-pick" role="group" aria-label="Your session"></div>
+      <div class="fields" id="custom-times" hidden>
+        <label class="field"><span class="label">Start</span><input id="p-start" type="time"></label>
+        <label class="field"><span class="label">End</span><input id="p-end" type="time"></label>
       </div>
     </div>
+    <div class="status" id="status"></div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Today's plan</h2><button type="button" class="ghost" id="plan-edit">Edit</button></div>
+      <div class="seg" id="verdict" role="group" aria-label="Verdict">
+        <button type="button" data-v="TRADE">Trade</button><button type="button" data-v="TRADE SMALL">Trade small</button><button type="button" data-v="SIT OUT">Sit out</button>
+      </div>
+      <div class="kpis plan-sum" id="plan-sum"></div>
+      <div class="fields" id="plan-fields" hidden>
+        <label class="field"><span class="label">Market</span><select id="p-inst"></select></label>
+        <label class="field"><span class="label">Risk per trade $</span><input id="p-risk" type="number" min="0" step="5" inputmode="decimal"></label>
+        <label class="field"><span class="label">Max trades</span><input id="p-max" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label class="field"><span class="label">Stop for the day at -$</span><input id="p-dll" type="number" min="0" step="10" inputmode="decimal"></label>
+        <label class="field"><span class="label">Level above</span><input id="p-above" type="number" step="0.25" inputmode="decimal" placeholder="Optional"></label>
+        <label class="field"><span class="label">Level below</span><input id="p-below" type="number" step="0.25" inputmode="decimal" placeholder="Optional"></label>
+        <label class="field wide"><span class="label">Notes for today</span><textarea id="p-notes" placeholder="News, levels, what to avoid"></textarea></label>
+      </div>
+      <div class="note">Your plan carries over each day. Only change it when you mean to.</div>
+    </div>
+    <details class="panel fold">
+      <summary><h2>Pre-trade checklist</h2><span class="note" id="rules-count"></span></summary>
+      <div class="rules" id="rules"></div>
+      <div class="row"><input id="new-rule" type="text" placeholder="Add a rule" style="flex:1 1 180px"><button type="button" id="add-rule">Add</button></div>
+    </details>
+    <details class="panel fold">
+      <summary><h2>Size a trade</h2><span class="note">Does your stop fit your risk?</span></summary>
+      <div class="fields">
+        <label class="field"><span class="label">Stop distance (pts)</span><input id="s-stop" type="number" min="0" step="0.25" value="25" inputmode="decimal"></label>
+        <label class="field"><span class="label">Target distance (pts)</span><input id="s-target" type="number" min="0" step="0.25" value="75" inputmode="decimal"></label>
+      </div>
+      <div class="sizer-out" id="sizer"></div>
+      <div class="verdict-line" id="sizer-verdict"></div>
+    </details>
   </section>
 
   <!-- JOURNAL -->
   <section data-view="journal" aria-label="Journal" hidden>
-    <div class="panel" id="trade-form-panel">
-      <div class="row" style="justify-content:space-between"><h2 id="form-title">Log a trade</h2><button type="button" class="ghost" id="form-reset">Clear</button></div>
+    <div class="panel" id="import-panel">
+      <h2>Import your trades</h2>
+      <p>Download your trade history from your platform, then add the file here. Everything else is worked out for you.</p>
+      <div class="label">Where do you trade?</div>
+      <div class="chipset" id="plat-pick" role="group" aria-label="Platform"></div>
+      <ol class="howto" id="plat-steps"></ol>
+      <div class="note" id="plat-note"></div>
+      <label class="drop" id="drop"><input id="csv-file" type="file" accept=".csv,text/csv" multiple><b>Choose your file</b><span>or drop it here · you can add several</span></label>
+      <div id="csv-result" hidden style="display:flex;flex-direction:column;gap:10px">
+        <div class="row" style="justify-content:space-between"><span class="verdict-line" id="csv-preview"></span><button type="button" class="primary" id="csv-go">Import</button></div>
+        <details id="csv-map"><summary class="note" style="cursor:pointer">Something look wrong? Match the columns yourself</summary>
+          <div class="note" id="csv-info" style="margin:8px 0"></div><div class="fields" id="csv-fields"></div></details>
+      </div>
+    </div>
+    <div class="row"><button type="button" id="manual-open">+ Add a trade by hand</button></div>
+    <div class="panel" id="trade-form-panel" hidden>
+      <div class="row" style="justify-content:space-between"><h2 id="form-title">Log a trade</h2><button type="button" class="ghost" id="form-reset">Close</button></div>
       <div class="fields">
         <label class="field"><span class="label">Date</span><input id="f-date" type="date"></label>
         <label class="field"><span class="label">Time</span><input id="f-time" type="time"></label>
@@ -243,16 +276,6 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="row" style="justify-content:space-between">
         <div class="verdict-line" id="f-preview"></div>
         <div class="row"><button type="button" class="danger" id="f-delete" hidden>Delete trade</button><button type="button" class="primary" id="f-save">Save trade</button></div>
-      </div>
-    </div>
-    <div class="panel" id="import-panel">
-      <h2>Import from TopstepX</h2>
-      <p>In TopstepX on a computer (or Safari's desktop site), open one account's trade history, export it as CSV, then choose the file here.</p>
-      <div class="row"><input id="csv-file" type="file" accept=".csv,text/csv" style="flex:1 1 240px"></div>
-      <div id="csv-map" hidden style="display:flex;flex-direction:column;gap:10px">
-        <div class="note" id="csv-info"></div>
-        <div class="fields" id="csv-fields"></div>
-        <div class="row" style="justify-content:space-between"><span class="verdict-line" id="csv-preview"></span><button type="button" class="primary" id="csv-go">Import trades</button></div>
       </div>
     </div>
     <div class="panel">
@@ -335,7 +358,7 @@ let plan = defaultPlan();
 let mode = "loading"; // loading | live | demo
 let col = null; // db collection for this viewer
 function defaultPlan() {
-  return { kind: "plan", date: today(), start: "19:30", end: "20:15", inst: "MNQ", risk: 50, max: 2, dll: 150, verdict: "TRADE SMALL", above: "", below: "", notes: "", rules: DEFAULT_RULES.map(t => ({ t, ok: false })) };
+  return { kind: "plan", date: today(), session: "ny", start: "14:30", end: "15:30", inst: "MNQ", risk: 50, max: 2, dll: 150, verdict: "TRADE SMALL", above: "", below: "", notes: "", rules: DEFAULT_RULES.map(t => ({ t, ok: false })) };
 }
 
 function exampleTrades() {
@@ -520,6 +543,72 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+
+// ---------------- session clock ----------------
+// Session times follow the real market open in the trader's own time zone, including clock changes.
+const SESSIONS = {
+  london: { label: "London open", tz: "Europe/London", start: "08:00", end: "09:00" },
+  ny: { label: "New York open", tz: "America/New_York", start: "09:30", end: "10:30" },
+  custom: { label: "My own times" }
+};
+const p2 = n => String(n).padStart(2, "0");
+function wallParts(date, tz) {
+  const o = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short" })
+    .formatToParts(date).forEach(x => o[x.type] = x.value);
+  return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, wd: o.weekday };
+}
+function zoned(y, mo, d, hhmm, tz) { // wall-clock time in tz → real Date
+  const [h, mi] = hhmm.split(":").map(Number), want = Date.UTC(y, mo - 1, d, h, mi);
+  let t = want;
+  for (let k = 0; k < 2; k++) { const w = wallParts(new Date(t), tz); t += want - Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi); }
+  return new Date(t);
+}
+const hm = d => p2(d.getHours()) + ":" + p2(d.getMinutes());
+function sessionTimes() {
+  const k = SESSIONS[plan.session] && plan.session !== "custom" ? plan.session : null;
+  if (!k) return { start: plan.start || "", end: plan.end || "" };
+  const S = SESSIONS[k], n = new Date();
+  return { start: hm(zoned(n.getFullYear(), n.getMonth() + 1, n.getDate(), S.start, S.tz)), end: hm(zoned(n.getFullYear(), n.getMonth() + 1, n.getDate(), S.end, S.tz)) };
+}
+function marketState() {
+  // CME equity futures: Sunday 18:00 to Friday 17:00 New York time, with a daily break 17:00–18:00.
+  const now = new Date(), ny = wallParts(now, "America/New_York"), m = ny.h * 60 + ny.mi;
+  const closed = ny.wd === "Sat" || (ny.wd === "Sun" && m < 1080) || (ny.wd === "Fri" && m >= 1020);
+  if (closed) {
+    const add = { Fri: 2, Sat: 1, Sun: 0 }[ny.wd], base = new Date(Date.UTC(ny.y, ny.mo - 1, ny.d + add));
+    const open = zoned(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), "18:00", "America/New_York");
+    return `Weekend. Futures reopen ${open.toLocaleDateString(undefined, { weekday: "long" })} at ${hm(open)} your time.`;
+  }
+  const { start, end } = sessionTimes(), mins = now.getHours() * 60 + now.getMinutes(), sm = toMin(start), em = toMin(end);
+  if (sm == null || em == null) return "Set your session times.";
+  const dur = x => x >= 60 ? `${Math.floor(x / 60)}h ${p2(x % 60)}m` : `${x} min`;
+  if (mins < sm) return `Your session starts in ${dur(sm - mins)}.`;
+  if (mins < em) return `Session live · ${dur(em - mins)} left.`;
+  return "Session over for today. Import or log your trades, then check the audit.";
+}
+function renderDay() {
+  const now = new Date(), { start, end } = sessionTimes();
+  if (plan.session !== "custom") { plan.start = start; plan.end = end; }
+  document.getElementById("d-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("d-clock").textContent = hm(now);
+  document.getElementById("d-session").textContent = `${(SESSIONS[plan.session] || SESSIONS.custom).label} · ${start || "--:--"}–${end || "--:--"}`;
+  document.getElementById("d-state").textContent = marketState();
+  document.getElementById("custom-times").hidden = plan.session !== "custom";
+  document.querySelectorAll("#sess-pick .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === (plan.session || "ny"))));
+}
+Object.entries(SESSIONS).forEach(([k, v]) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "chip pick"; b.dataset.s = k; b.textContent = v.label;
+  b.addEventListener("click", () => {
+    if (k === "custom" && plan.session !== "custom") { const t = sessionTimes(); plan.start = t.start; plan.end = t.end; }
+    plan.session = k; queuePlanSave();
+  });
+  document.getElementById("sess-pick").appendChild(b);
+});
+setInterval(() => { renderDay(); if (location.hash === "" || location.hash === "#today") renderToday(); }, 30000);
+document.getElementById("plan-edit").addEventListener("click", function () {
+  const f = document.getElementById("plan-fields"); f.hidden = !f.hidden; this.textContent = f.hidden ? "Edit" : "Done";
+});
+
 // ---------------- TODAY ----------------
 const instSel = ["p-inst", "f-inst"].map(id => document.getElementById(id));
 instSel.forEach(sel => Object.keys(PV).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = `${k} · $${PV[k]}/pt`; sel.appendChild(o); }));
@@ -545,7 +634,15 @@ function syncPlanInputs() {
   document.querySelectorAll("#verdict button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === plan.verdict)));
 }
 function renderToday() {
+  renderDay();
   syncPlanInputs();
+  const pv = PV[plan.inst] || 1;
+  document.getElementById("plan-sum").innerHTML = [
+    ["Risk per trade", plan.risk ? money(Number(plan.risk)) : "–", plan.risk ? `${Math.round(Number(plan.risk) / pv * 4) / 4} pts on 1 ${esc(plan.inst)}` : "set in Edit"],
+    ["Max trades", plan.max || "–", "then you're done"],
+    ["Stop for the day", plan.dll ? "-" + money(Number(plan.dll)) : "–", "daily loss limit"],
+    ["Market", esc(plan.inst), `$${pv} a point`]
+  ].map(([l, v, sub]) => `<div class="kpi"><span class="label">${l}</span><span class="v">${v}</span><span class="s">${sub}</span></div>`).join("");
   const todays = trades.filter(t => t.date === today());
   const net = todays.reduce((s, t) => s + calc(t).pnl, 0);
   const max = Number(plan.max) || 0, dll = Number(plan.dll) || 0;
@@ -561,7 +658,7 @@ function renderToday() {
   const lPct = dll ? Math.min(100, Math.max(0, -net) / dll * 100) : 0;
   document.getElementById("status").outerHTML = `<div class="panel" id="status" style="gap:12px">
     <div class="row" style="justify-content:space-between"><div class="row"><span class="status-pill pill ${pill}" style="font:600 12px var(--mono);padding:4px 10px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase">${head}</span><span class="note">${esc(msg)}</span></div>
-    <span class="note num">${esc(plan.start || "--:--")}–${esc(plan.end || "--:--")} · ${esc(plan.inst)}</span></div>
+    </div>
     <div class="meters">
       <div class="meter"><span class="label">Trades today</span><span class="val">${todays.length} / ${max || "–"}</span><div class="bar"><i style="width:${tPct}%;background:${tPct >= 100 ? "var(--loss)" : "var(--info)"}"></i></div></div>
       <div class="meter"><span class="label">P&amp;L today</span><span class="val ${cls(net)}">${smoney(net)}${dll ? ` <span class="mut">/ -${money(dll)}</span>` : ""}</span><div class="bar"><i style="width:${lPct}%;background:var(--loss)"></i></div></div>
@@ -576,6 +673,8 @@ function renderToday() {
     l.querySelector("button").addEventListener("click", e => { e.preventDefault(); plan.rules.splice(i, 1); queuePlanSave(); });
     rules.appendChild(l);
   });
+  const done = plan.rules.filter(r => r.ok).length;
+  document.getElementById("rules-count").innerHTML = plan.rules.length ? `<span class="${done === plan.rules.length ? "pos" : ""}">${done} of ${plan.rules.length} ticked</span>` : "";
   renderSizer();
 }
 function renderSizer() {
@@ -626,6 +725,7 @@ function resetForm() {
   s("f-date", today()); s("f-time", ""); s("f-inst", plan.inst || "MNQ"); s("f-qty", 1); s("f-entry", ""); s("f-stop", ""); s("f-target", ""); s("f-exit", ""); s("f-fees", 0); s("f-setup", ""); s("f-note", "");
   document.getElementById("form-title").textContent = "Log a trade";
   document.getElementById("f-delete").hidden = true;
+  document.getElementById("trade-form-panel").hidden = true; document.getElementById("manual-open").hidden = false;
   syncFormToggles(); previewForm();
 }
 function editTrade(id) {
@@ -636,10 +736,15 @@ function editTrade(id) {
   s("f-date", t.date); s("f-time", t.time); s("f-inst", t.inst); s("f-qty", t.qty); s("f-entry", t.entry); s("f-stop", t.stop); s("f-target", t.target); s("f-exit", t.exit); s("f-fees", t.fees); s("f-setup", t.setup); s("f-note", t.note);
   document.getElementById("form-title").textContent = t.example ? "Edit example trade" : "Edit trade";
   document.getElementById("f-delete").hidden = false;
+  document.getElementById("trade-form-panel").hidden = false; document.getElementById("manual-open").hidden = true;
   syncFormToggles(); previewForm();
   document.getElementById("trade-form-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 document.getElementById("form-reset").addEventListener("click", resetForm);
+document.getElementById("manual-open").addEventListener("click", () => {
+  resetForm(); document.getElementById("trade-form-panel").hidden = false; document.getElementById("manual-open").hidden = true;
+  document.getElementById("f-entry").focus();
+});
 document.getElementById("f-save").addEventListener("click", () => {
   const t = readForm();
   if (!t.date || t.entry == null || t.exit == null) { toast("Add a date, entry and exit first"); return; }
@@ -669,7 +774,7 @@ function renderJournal() {
   const dl = document.getElementById("setups"); dl.innerHTML = "";
   [...new Set(["Break and retest", "Level rejection", "Opening range break", ...trades.map(t => t.setup)])].forEach(s => { const o = document.createElement("option"); o.value = s; dl.appendChild(o); });
   if (!ts.length) {
-    list.innerHTML = `<div class="empty"><strong>No trades yet</strong><span>Log your first trade above. Your stats, sky and coach all build from here.</span>${mode === "live" ? `<button type="button" id="load-ex">Load 10 example trades</button>` : ""}</div>`;
+    list.innerHTML = `<div class="empty"><strong>No trades yet</strong><span>Import your history above, or add a trade by hand. Your stats, audit and sky all build from here.</span>${mode === "live" ? `<button type="button" id="load-ex">Load 10 example trades</button>` : ""}</div>`;
     document.getElementById("load-ex")?.addEventListener("click", async () => { for (const t of exampleTrades()) { await saveTrade(t, true); } toast("Example trades added"); });
     return;
   }
@@ -770,7 +875,7 @@ const AUDIT_RULES = {
   quick: "Within 10 min of a loss",
   selfbroke: "You marked: broke plan"
 };
-const snapPlan = () => ({ risk: plan.risk, max: plan.max, dll: plan.dll, start: plan.start, end: plan.end });
+const snapPlan = () => ({ risk: plan.risk, max: plan.max, dll: plan.dll, ...sessionTimes() });
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ""); return m ? +m[1] * 60 + +m[2] : null; };
 function auditTrades() {
   const byDay = {}; sorted().forEach(t => (byDay[t.date] = byDay[t.date] || []).push(t));
@@ -778,7 +883,7 @@ function auditTrades() {
   Object.values(byDay).forEach(day => {
     let cum = 0, lastLoss = null;
     day.forEach((t, i) => {
-      const p = t.planSnap || plan, c = calc(t), f = [];
+      const p = t.planSnap || { ...plan, ...sessionTimes() }, c = calc(t), f = [];
       const risk = Number(p.risk) || 0, max = Number(p.max) || 0, dll = Number(p.dll) || 0, m = toMin(t.time);
       if (t.stop == null) f.push("nostop"); else if (risk && c.risk > risk * 1.1) f.push("oversize");
       const s = toMin(p.start), e = toMin(p.end);
@@ -917,19 +1022,61 @@ function showSkyDetail() {
 }
 
 // ---------------- IMPORT ----------------
+const PLATFORMS = {
+  topstepx: { name: "TopstepX", steps: [
+    "Open TopstepX and click the <b>Trades</b> tab at the bottom of the screen (not Orders).",
+    "Click <b>Export</b>, pick the dates you want, and click <b>Export</b> again.",
+    "A CSV file downloads. Add it below."],
+    note: "On an iPad, open TopstepX in Safari and tap <b>aA → Request Desktop Website</b> first." },
+  lucid: { name: "Lucid", steps: [
+    "Log in to Tradovate or NinjaTrader web with the login Lucid emailed you (the one you trade on).",
+    "Click the <b>gear icon</b> next to your account name to open your account page.",
+    "Open the <b>Performance</b> tab, choose your dates and click <b>Go</b>.",
+    "Click <b>Download Report</b>. Add the CSV file below."],
+    note: "Trade Lucid through Rithmic (Quantower, Sierra Chart, R|Trader)? Choose <b>Other</b>." },
+  tradovate: { name: "Tradovate / NinjaTrader web", steps: [
+    "Log in to Tradovate or NinjaTrader web.",
+    "Click the <b>gear icon</b> next to your account name to open your account page.",
+    "Open the <b>Performance</b> tab, choose your dates and click <b>Go</b>.",
+    "Click <b>Download Report</b>. Add the CSV file below."],
+    note: "Use the Performance report: it has one row per trade." },
+  nt8: { name: "NinjaTrader desktop", steps: [
+    "In the Control Center, go to <b>New → Trade Performance</b>.",
+    "Pick your account and dates, set Display to <b>Trades</b>, and click <b>Generate</b>.",
+    "Right-click the list, choose <b>Export</b>, and save it as CSV.",
+    "Add that file below."], note: "" },
+  other: { name: "Other", steps: [
+    "Export your trade history as a CSV file, one row per trade if your platform offers it.",
+    "Add it below. The columns are matched for you, and you can fix any that look wrong."], note: "" }
+};
+let platform = "topstepx";
+try { platform = localStorage.getItem("ct-platform") || platform; } catch (e) {}
+function renderPlatform() {
+  const P = PLATFORMS[platform] || PLATFORMS.other;
+  document.querySelectorAll("#plat-pick .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === platform)));
+  document.getElementById("plat-steps").innerHTML = P.steps.map(x => `<li>${x}</li>`).join("");
+  const n = document.getElementById("plat-note"); n.innerHTML = P.note; n.hidden = !P.note;
+}
+Object.entries(PLATFORMS).forEach(([k, v]) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "chip pick"; b.dataset.p = k; b.textContent = v.name;
+  b.addEventListener("click", () => { platform = k; try { localStorage.setItem("ct-platform", k); } catch (e) {} renderPlatform(); });
+  document.getElementById("plat-pick").appendChild(b);
+});
+renderPlatform();
+
 const CSV_FIELDS = [
   ["when", "Entry time", ["enteredat", "entrytime", "entrydate", "entrydatetime", "opentime", "opened", "entered", "tradedate", "date", "time", "timestamp"]],
   ["inst", "Contract", ["contractname", "contract", "symbol", "instrument", "product", "ticker"]],
-  ["side", "Side", ["type", "side", "direction", "positiontype", "position", "buysell"]],
+  ["side", "Side", ["type", "side", "direction", "marketpos", "marketposition", "positiontype", "position", "buysell"]],
   ["qty", "Quantity", ["size", "qty", "quantity", "contracts", "filledqty"]],
   ["entry", "Entry price", ["entryprice", "avgentryprice", "avgentry", "openprice", "entry", "buyprice"]],
   ["exit", "Exit price", ["exitprice", "avgexitprice", "avgexit", "closeprice", "exit", "sellprice"]],
   ["pnl", "P&L (optional)", ["pnl", "profit", "netpnl", "realizedpnl", "profitloss", "grosspnl"]],
   ["fees", "Fees (optional)", ["fees", "fee", "commission", "commissions", "totalfees"]]
 ];
-let csvRows = [], csvHead = [];
 function parseCSV(text) {
   const rows = []; let row = [], cell = "", q = false;
+  text = text.replace(/^﻿/, "");
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
@@ -946,8 +1093,8 @@ function rootSymbol(raw) {
   const s = String(raw).toUpperCase().replace(/^[\/@]/, "").replace(/^F\.US\./, "");
   return Object.keys(PV).sort((a, b) => b.length - a.length).find(k => s.startsWith(k)) || null;
 }
-function parseWhen(v) {
-  const raw = String(v).trim(), p2 = n => String(n).padStart(2, "0");
+function parseDate(v) {
+  const raw = String(v ?? "").trim();
   let iso = null;
   const us = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(AM|PM)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
   const is = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
@@ -960,68 +1107,116 @@ function parseWhen(v) {
     iso = `${is[1]}-${is[2]}-${is[3]}T${is[4]}:${is[5]}:${is[6] || "00"}${off}`;
   }
   const d = new Date(iso || raw);
-  if (isNaN(d)) return null;
-  const p = n => String(n).padStart(2, "0");
-  return { date: d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()), time: p(d.getHours()) + ":" + p(d.getMinutes()) };
+  return isNaN(d) ? null : d;
 }
-const moneyNum = v => { if (v == null) return null; const s = String(v).replace(/[$,\s]/g, "").replace(/^\((.*)\)$/, "-$1"); const n = parseFloat(s); return isFinite(n) ? n : null; };
-document.getElementById("csv-file").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const rows = parseCSV(await f.text());
-  if (rows.length < 2) { toast("That file has no trade rows"); return; }
-  csvHead = rows[0].map(h => h.trim()); csvRows = rows.slice(1);
-  const box = document.getElementById("csv-fields"); box.innerHTML = "";
-  CSV_FIELDS.forEach(([key, label, syn]) => {
-    const auto = csvHead.findIndex(h => syn.includes(normKey(h)));
-    const l = document.createElement("label"); l.className = "field";
-    l.innerHTML = `<span class="label">${label}</span><select id="map-${key}"><option value="-1">Not in file</option>${csvHead.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join("")}</select>`;
-    l.querySelector("select").value = String(auto);
-    l.querySelector("select").addEventListener("change", previewImport);
-    box.appendChild(l);
+function parseWhen(v) { const d = parseDate(v); return d ? { date: d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()), time: hm(d) } : null; }
+const moneyNum = v => { if (v == null) return null; const s = String(v).replace(/[$£€,\s]/g, "").replace(/^\((.*)\)$/, "-$1").replace(/^-\((.*)\)$/, "-$1"); const n = parseFloat(s); return isFinite(n) ? n : null; };
+function newTrade(src, when, inst, dir, qty, entry, exit, fees, pnl) {
+  const t = { kind: "trade", source: src, date: when.date, time: when.time, inst, dir, qty, entry, stop: null, target: null, exit,
+    fees, setup: "Imported", followed: null, mistakes: [], note: "" };
+  if (pnl != null) t.csvPnl = pnl;
+  t.key = [t.date, t.time, t.inst, t.dir, t.qty, t.entry, t.exit].join("|");
+  return t;
+}
+// Tradovate / NinjaTrader web Performance report: one row per round trip, no side column.
+function fromTradovate(head, rows) {
+  const h = head.map(normKey), ix = k => h.indexOf(k), out = [], skipped = [];
+  const I = { sym: ix("symbol"), qty: ix("qty"), bp: ix("buyprice"), sp: ix("sellprice"), pnl: ix("pnl"), bt: ix("boughttimestamp"), st: ix("soldtimestamp") };
+  rows.forEach((r, n) => {
+    const bt = parseDate(r[I.bt]), st = parseDate(r[I.st]), inst = rootSymbol(r[I.sym]), bp = moneyNum(r[I.bp]), sp = moneyNum(r[I.sp]);
+    if (!bt || !st || !inst || bp == null || sp == null) { skipped.push(n + 2); return; }
+    const long = bt <= st, open = long ? bt : st;
+    out.push(newTrade("tradovate", parseWhen(open.toISOString()), inst, long ? "long" : "short", Math.abs(moneyNum(r[I.qty]) || 1),
+      long ? bp : sp, long ? sp : bp, 0, I.pnl >= 0 ? moneyNum(r[I.pnl]) : null));
   });
-  document.getElementById("csv-info").textContent = `${csvRows.length} rows found in ${f.name}. Check each column matches, then import.`;
-  document.getElementById("csv-map").hidden = false;
-  previewImport();
-});
-function mapped() {
-  const m = {}; CSV_FIELDS.forEach(([k]) => m[k] = Number(document.getElementById("map-" + k).value)); return m;
+  return { out, skipped, format: "Tradovate" };
 }
-function buildImported() {
-  const m = mapped(), out = [], skipped = [];
-  if ([m.when, m.inst, m.side, m.entry, m.exit].some(i => i < 0)) return { out, skipped, missing: true };
-  csvRows.forEach((r, idx) => {
+function autoMap(head) { const m = {}; CSV_FIELDS.forEach(([k, , syn]) => m[k] = head.findIndex(x => syn.includes(normKey(x)))); return m; }
+function fromMapped(head, rows, m, label) {
+  const out = [], skipped = [];
+  if ([m.when, m.inst, m.side, m.entry, m.exit].some(i => i < 0)) return { out, skipped, missing: true, format: label };
+  rows.forEach((r, idx) => {
     const when = parseWhen(r[m.when]), inst = rootSymbol(r[m.inst]), side = normKey(r[m.side]);
     const entry = moneyNum(r[m.entry]), exit = moneyNum(r[m.exit]);
     const dir = /^(long|buy|bid|b)$/.test(side) ? "long" : /^(short|sell|ask|s)$/.test(side) ? "short" : null;
     if (!when || !inst || !dir || entry == null || exit == null) { skipped.push(idx + 2); return; }
-    const qty = Math.abs(m.qty >= 0 ? (moneyNum(r[m.qty]) || 1) : 1);
-    const t = { kind: "trade", source: "topstepx", date: when.date, time: when.time, inst, dir, qty, entry, stop: null, target: null, exit,
-      fees: m.fees >= 0 ? Math.abs(moneyNum(r[m.fees]) || 0) : 0, setup: "Imported", followed: null, mistakes: [], note: "" };
-    if (m.pnl >= 0 && moneyNum(r[m.pnl]) != null) t.csvPnl = moneyNum(r[m.pnl]);
-    t.key = [t.date, t.time, t.inst, t.dir, t.qty, t.entry, t.exit].join("|");
-    out.push(t);
+    out.push(newTrade(label.toLowerCase(), when, inst, dir, Math.abs(m.qty >= 0 ? (moneyNum(r[m.qty]) || 1) : 1), entry, exit,
+      m.fees >= 0 ? Math.abs(moneyNum(r[m.fees]) || 0) : 0, m.pnl >= 0 ? moneyNum(r[m.pnl]) : null));
   });
-  return { out, skipped };
+  return { out, skipped, format: label };
+}
+function detectLabel(head) {
+  const h = head.map(normKey);
+  if (h.includes("enteredat") && h.includes("contractname")) return "TopstepX";
+  if (h.includes("marketpos") || h.includes("tradenumber")) return "NinjaTrader";
+  return "CSV";
+}
+let files = []; // { name, head, rows, map, res }
+function parseFile(f) {
+  const h = f.head.map(normKey);
+  f.res = h.includes("boughttimestamp") && h.includes("soldtimestamp") ? fromTradovate(f.head, f.rows) : fromMapped(f.head, f.rows, f.map, detectLabel(f.head));
+}
+async function addFiles(list) {
+  files = [];
+  for (const file of list) {
+    const rows = parseCSV(await file.text());
+    if (rows.length < 2) continue;
+    const head = rows[0].map(x => x.trim()), f = { name: file.name, head, rows: rows.slice(1), map: autoMap(head) };
+    parseFile(f); files.push(f);
+  }
+  if (!files.length) { toast("That file has no trade rows. Check you exported trades, not orders."); return; }
+  buildMapUI(); previewImport();
+  document.getElementById("csv-result").hidden = false;
+}
+function buildMapUI() {
+  const f = files.length === 1 && !files[0].head.map(normKey).includes("boughttimestamp") ? files[0] : null;
+  const map = document.getElementById("csv-map"); map.hidden = !f; if (!f) return;
+  document.getElementById("csv-info").textContent = `${f.rows.length} rows in ${f.name}.`;
+  const box = document.getElementById("csv-fields"); box.innerHTML = "";
+  CSV_FIELDS.forEach(([key, label]) => {
+    const l = document.createElement("label"); l.className = "field";
+    l.innerHTML = `<span class="label">${label}</span><select><option value="-1">Not in file</option>${f.head.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join("")}</select>`;
+    const sel = l.querySelector("select"); sel.value = String(f.map[key]);
+    sel.addEventListener("change", () => { f.map[key] = Number(sel.value); parseFile(f); previewImport(); });
+    box.appendChild(l);
+  });
+  map.open = !!f.res.missing;
+}
+function freshTrades() {
+  const have = new Set(trades.map(t => t.key).filter(Boolean)), seen = new Set(), all = [];
+  files.forEach(f => f.res.out.forEach(t => { if (!have.has(t.key) && !seen.has(t.key)) { seen.add(t.key); all.push(t); } }));
+  return all;
 }
 function previewImport() {
-  const { out, skipped, missing } = buildImported(), el = document.getElementById("csv-preview"), btn = document.getElementById("csv-go");
-  if (missing) { el.innerHTML = `<span class="neg">Match entry time, contract, side, entry price and exit price.</span>`; btn.disabled = true; return; }
-  const have = new Set(trades.map(t => t.key).filter(Boolean)), fresh = out.filter(t => !have.has(t.key));
-  const net = fresh.reduce((s, t) => s + calc(t).pnl, 0);
-  el.innerHTML = `${fresh.length} new trade${fresh.length === 1 ? "" : "s"} · <span class="${cls(net)}">${smoney(net)}</span>${out.length - fresh.length ? ` <span class="mut">· ${out.length - fresh.length} already in your journal</span>` : ""}${skipped.length ? ` <span class="mut">· ${skipped.length} rows skipped</span>` : ""}`;
-  btn.disabled = !fresh.length;
+  const el = document.getElementById("csv-preview"), btn = document.getElementById("csv-go");
+  const bad = files.filter(f => f.res.missing), found = files.reduce((n, f) => n + f.res.out.length, 0);
+  const fresh = freshTrades(), net = fresh.reduce((s, t) => s + calc(t).pnl, 0), skipped = files.reduce((n, f) => n + f.res.skipped.length, 0);
+  const fmt = [...new Set(files.filter(f => !f.res.missing).map(f => f.res.format))].join(" + ");
+  if (!found) {
+    el.innerHTML = `<span class="neg">Couldn't read trades from ${bad.length ? "this file" : "these rows"}.</span> <span class="mut">${files.length === 1 ? "Match the columns below, or check you exported the Trades report." : "Try adding the files one at a time."}</span>`;
+    btn.disabled = true; btn.textContent = "Import"; return;
+  }
+  el.innerHTML = `Found <b>${found}</b> trade${found === 1 ? "" : "s"}${fmt ? ` from ${esc(fmt)}` : ""} · <span class="${cls(net)}">${smoney(net)}</span> new`
+    + (found - fresh.length ? ` <span class="mut">· ${found - fresh.length} already in your journal</span>` : "")
+    + (skipped ? ` <span class="mut">· ${skipped} rows skipped</span>` : "")
+    + (bad.length ? ` <span class="neg">· ${bad.length} file${bad.length > 1 ? "s" : ""} not read</span>` : "");
+  btn.disabled = !fresh.length; btn.textContent = fresh.length ? `Import ${fresh.length} trade${fresh.length === 1 ? "" : "s"}` : "Nothing new";
 }
+document.getElementById("csv-file").addEventListener("change", e => { if (e.target.files.length) addFiles([...e.target.files]); });
+const drop = document.getElementById("drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
 document.getElementById("csv-go").addEventListener("click", async () => {
   const btn = document.getElementById("csv-go"); btn.disabled = true;
-  const have = new Set(trades.map(t => t.key).filter(Boolean));
-  const fresh = buildImported().out.filter(t => !have.has(t.key));
+  const fresh = freshTrades();
   fresh.forEach((t, i) => { if (t.date === today()) t.planSnap = snapPlan(); t.id = "t-" + Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5); t.created = Date.now() + i; trades.push(t); });
   renderAll();
   if (mode === "live") {
     const { error } = await sb.from("trades").upsert(fresh.map(t => ({ user_id: userId, id: t.id, data: JSON.parse(JSON.stringify(t)) })));
-    toast(error ? "Import failed. Check your connection and try the file again." : `Imported ${fresh.length} trades`);
+    toast(error ? "Import failed. Check your connection and try the file again." : `Imported ${fresh.length} trades. Tap any trade to add its stop and setup.`);
   } else toast(`Imported ${fresh.length} trades into this preview`);
-  document.getElementById("csv-map").hidden = true; document.getElementById("csv-file").value = "";
+  files = []; document.getElementById("csv-result").hidden = true; document.getElementById("csv-file").value = "";
 });
 
 // ---------------- render ----------------
