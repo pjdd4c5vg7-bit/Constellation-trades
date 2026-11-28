@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Terms of use · Constellation Trade &amp; Co.</title>
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: single reading column (68ch) for policy text. */
+:root { color-scheme: dark; --bg: #070a12; --line: #1f2943; --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977; --accent: #f2b84b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 "IBM Plex Sans", system-ui, sans-serif; }
+a { color: var(--accent); }
+header, footer { border-color: var(--line); border-style: solid; border-width: 0 0 1px; }
+footer { border-width: 1px 0 0; color: var(--faint); font-size: 13px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 16px 20px; }
+.brand { font: 800 18px "Syne", system-ui, sans-serif; color: var(--fg); text-decoration: none; }
+main { padding-block: 32px 64px; }
+h1 { font: 800 clamp(30px, 6vw, 44px)/1.1 "Syne", system-ui, sans-serif; margin: 0 0 8px; }
+h2 { font: 700 20px "Syne", system-ui, sans-serif; margin: 36px 0 8px; }
+p, li { color: #c4cce0; max-width: 68ch; }
+.meta { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="./">Constellation</a></div></header>
+<main class="wrap">
+<h1>Terms of use</h1>
+<p class="meta">Last updated 28 November 2026</p>
+<div class="box"><p style="margin:0"><b>The short version:</b> Constellation is a journal and learning tool. It is not financial advice. Trading futures can lose you money, and the decisions you make are your own.</p></div>
+
+<h2>1. About these terms</h2>
+<p>These terms apply when you use the Constellation website, journal and Learn pages, run by Constellation Trade &amp; Co. in the United Kingdom. By creating an account you agree to them. To contact us, <span data-contact></span>.</p>
+
+<h2>2. Not financial advice</h2>
+<p>Nothing on this site is financial, investment or trading advice, and we don't give trade signals. Statistics, audits and simulations are worked out from the numbers you enter. They describe the past or illustrate probabilities; they don't predict results. Trading futures carries a high risk of loss. Only trade with money you can afford to lose.</p>
+
+<h2>3. Your account</h2>
+<p>You need to be 18 or over to create an account. Keep your password safe; you're responsible for activity on your account. You own the trades and notes you put in your journal, and you give us permission to store and process them only to run the service for you.</p>
+
+<h2>4. Beta</h2>
+<p>Constellation is in beta. Features may change, and occasionally something may not work as expected. We'll do our best to keep your data safe and the service running, but we recommend keeping your own platform exports too.</p>
+
+<h2>5. Pro subscription</h2>
+<ul>
+<li>Pro costs £20 a month, charged by Stripe at the start of each monthly period until you cancel.</li>
+<li>You can cancel at any time from the billing page in the journal. You keep Pro until the end of the period you've paid for. The free journal stays available.</li>
+<li>We'll tell you in advance before any price change applies to you.</li>
+<li>Pro features are available as soon as you subscribe. Features marked "Soon" are not yet included and aren't part of what you're paying for until they launch.</li>
+<li>Nothing in these terms affects your legal rights as a consumer.</li>
+</ul>
+
+<h2>6. Fair use</h2>
+<p>Don't try to access other people's data, disrupt the service, or copy and resell it. We may suspend accounts that do.</p>
+
+<h2>7. Liability</h2>
+<p>We're not responsible for trading losses, missed trades or prop firm results, whatever the journal, audit or simulator showed. Our total liability to you is limited to what you've paid us in the last 12 months. We don't exclude liability where the law says we can't, such as for death or injury caused by negligence, or fraud.</p>
+
+<h2>8. Changes and ending</h2>
+<p>We may update these terms; if a change is significant we'll tell you by email first. You can stop using Constellation and ask us to delete your account at any time.</p>
+
+<h2>9. Law</h2>
+<p>These terms are governed by the law of England and Wales.</p>
+</main>
+<footer><div class="wrap">© 2026 Constellation Trade &amp; Co. · <a href="./">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></div></footer>
+<script src="config.js"></script>
+<script>
+document.querySelectorAll("[data-contact]").forEach(el => {
+  const e = window.CONTACT_EMAIL;
+  el.innerHTML = e ? `email <a href="mailto:${e}">${e}</a>` : "reply to any email you've had from us, or use the contact details on your Stripe receipt";
+});
+</script>
+</body>
+</html>

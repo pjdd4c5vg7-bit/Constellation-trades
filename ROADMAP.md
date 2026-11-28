@@ -8,7 +8,10 @@ The goal: one place a prop-firm futures trader plans, logs, audits and learns. E
 - **Stripe Payment Link** → Supabase Edge Function webhook → `subscriptions` table. Pricing on the landing page. `BETA_ALL_ACCESS` keeps it free during beta.
 - Fixed: every view was showing at once because the page CSS overrode `hidden`.
 
-## Phase 2 — Learn section, part 1: the maths (no backtest needed)
+## Phase 2 — Learn section, part 1: the maths ✅
+Shipped as `learn.html`, plus a quick simulator on the landing page. Also shipped: sign-up/demo flow, first-run guide, imported-trade review, calendar and time-of-day stats, privacy and terms pages.
+
+Original plan:
 Interactive lessons where every number is computed live from the trader's inputs, so nothing has to be taken on trust:
 - Expectancy and break-even win rate for any reward-to-risk.
 - **Prop evaluation simulator**: Monte Carlo of passing vs blowing an evaluation given win rate, R, risk per trade, profit target, trailing drawdown and daily loss limit. Answers "what are my real odds at this size?"

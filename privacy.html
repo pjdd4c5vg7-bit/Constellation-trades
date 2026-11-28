@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · Constellation Trade &amp; Co.</title>
+<meta name="theme-color" content="#070a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: single reading column (68ch) for policy text. */
+:root { color-scheme: dark; --bg: #070a12; --line: #1f2943; --fg: #e6ebf6; --muted: #8a94ab; --faint: #4f5977; --accent: #f2b84b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 "IBM Plex Sans", system-ui, sans-serif; }
+a { color: var(--accent); }
+header, footer { border-color: var(--line); border-style: solid; border-width: 0 0 1px; }
+footer { border-width: 1px 0 0; color: var(--faint); font-size: 13px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 16px 20px; }
+.brand { font: 800 18px "Syne", system-ui, sans-serif; color: var(--fg); text-decoration: none; }
+main { padding-block: 32px 64px; }
+h1 { font: 800 clamp(30px, 6vw, 44px)/1.1 "Syne", system-ui, sans-serif; margin: 0 0 8px; }
+h2 { font: 700 20px "Syne", system-ui, sans-serif; margin: 36px 0 8px; }
+p, li { color: #c4cce0; max-width: 68ch; }
+.meta { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+.box { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="./">Constellation</a></div></header>
+<main class="wrap">
+<h1>Privacy policy</h1>
+<p class="meta">Last updated 28 November 2026</p>
+<div class="box"><p style="margin:0"><b>The short version:</b> we collect what we need to run your journal and take payment, nothing more. Your trades are visible only to you. We don't sell your data, show ads or use tracking cookies.</p></div>
+
+<h2>Who we are</h2>
+<p>Constellation Trade &amp; Co. ("we", "us") runs this website and the Constellation trading journal. We're based in the United Kingdom and are responsible for your personal data under UK data protection law (UK GDPR). To contact us about privacy, <span data-contact></span>.</p>
+
+<h2>What we collect</h2>
+<ul>
+<li><b>Account details:</b> your email address and password. Passwords are stored by our database provider in hashed form; we can never see them.</li>
+<li><b>Your journal:</b> the trades you import or enter, your daily plan, rules and notes.</li>
+<li><b>Payments:</b> if you subscribe to Pro, Stripe handles your payment. We never see or store your card details. We store your Stripe customer ID and whether your subscription is active.</li>
+<li><b>Mailing list:</b> if you ask to hear about the browser extension, your email address.</li>
+<li><b>On your device:</b> your browser stores your login session and small preferences such as your chosen platform. These are needed for the site to work, so no cookie banner is required.</li>
+</ul>
+
+<h2>Why we use it</h2>
+<p>To provide your account and journal (our contract with you), to take payment and keep records (contract and legal obligation), and to email you about the extension launch if you asked us to (your consent, which you can withdraw at any time).</p>
+
+<h2>Who else processes it</h2>
+<ul>
+<li><b>Supabase</b> hosts our database and logins. Your data is stored in Frankfurt, Germany (EU).</li>
+<li><b>Stripe</b> processes payments.</li>
+<li><b>GitHub Pages</b> hosts the website itself.</li>
+<li><b>Google Fonts</b> and <b>jsDelivr</b> deliver the fonts and code libraries the site uses, which means they see your IP address when pages load.</li>
+</ul>
+<p>Some of these providers may process data outside the UK. Where they do, they use legal safeguards approved for UK data transfers.</p>
+
+<h2>Who can see your trades</h2>
+<p>Only you. Database rules lock every trade and plan to the account that created it. We don't look at individual journals except when you ask us to help with a problem.</p>
+
+<h2>How long we keep it</h2>
+<p>We keep your account and journal until you ask us to delete them. Payment records are kept for as long as UK tax law requires (normally six years).</p>
+
+<h2>Your rights</h2>
+<p>You can ask to see, correct, export or delete your data, or object to how we use it. To do any of these, <span data-contact></span>. If you're unhappy with how we've handled your data, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk">ico.org.uk</a>.</p>
+
+<h2>Changes</h2>
+<p>If we change this policy we'll update the date at the top, and tell you by email if the change is significant.</p>
+</main>
+<footer><div class="wrap">© 2026 Constellation Trade &amp; Co. · <a href="./">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></div></footer>
+<script src="config.js"></script>
+<script>
+document.querySelectorAll("[data-contact]").forEach(el => {
+  const e = window.CONTACT_EMAIL;
+  el.innerHTML = e ? `email <a href="mailto:${e}">${e}</a>` : "reply to any email you've had from us, or use the contact details on your Stripe receipt";
+});
+</script>
+</body>
+</html>

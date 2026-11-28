@@ -12,3 +12,6 @@ window.STRIPE_PAYMENT_LINK = "https://buy.stripe.com/00w9AT5956y20Cbg4Sfbq00";
 window.STRIPE_PORTAL_LINK = "";
 // While true, every signed-in tester gets Pro features free. Set to false to start charging.
 window.BETA_ALL_ACCESS = true;
+
+// Support / privacy contact shown on the Privacy and Terms pages. Leave empty to show a fallback.
+window.CONTACT_EMAIL = "";
