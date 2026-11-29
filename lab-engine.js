@@ -195,6 +195,63 @@
     };
   }
 
-  const api = { decodeDay, run, stats, DEFAULTS, PV, LEVEL_NAMES, toMin };
+
+  // ---------- optimiser ----------
+  // Searches small, sensible tweaks to the trader's own rules on the first two-thirds of the history, then checks
+  // the winner on the last third, which the search never saw. A tweak only counts if it also holds up there.
+  const addMin = (hhmm, d) => { const m = toMin(hhmm); if (m == null) return null; const x = m + d; return x < 0 || x > 1435 ? null : String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+  function knobs(c) {
+    const K = [];
+    K.push(["target", [1, 1.5, 2, 2.5, 3, 4].map(r => ({ targetType: "r", targetR: r })).concat([{ targetType: "eod" }])]);
+    const stops = { retest: ["signal", "level", "atr"], orb: ["signal", "range", "atr"], fade: ["signal", "level", "atr"], ema: ["signal", "atr"] }[c.setup] || ["signal"];
+    K.push(["stopType", stops.map(s => ({ stopType: s }))]);
+    K.push(["stopBuf", [0, 1, 2, 3, 5].map(v => ({ stopBuf: v }))]);
+    // Don't move a cash-session start back into the overnight session.
+    const open = c.tz === "uk" ? "14:30" : "09:30", floor = c.start >= open ? open : "00:00";
+    K.push(["start", [-15, 15, 30].map(d => ({ start: addMin(c.start, d) })).filter(x => x.start && x.start >= floor && x.start < c.end)]);
+    K.push(["end", [-60, -30, 30, 60].map(d => ({ end: addMin(c.end, d) })).filter(x => x.end && x.end > c.start && (!c.exitBy || x.end < c.exitBy))]);
+    K.push(["maxTrades", [1, 2, 3, 4].map(v => ({ maxTrades: v }))]);
+    K.push(["stopAfterLoss", [{ stopAfterLoss: true }, { stopAfterLoss: false }]]);
+    K.push(["be", [{ be: true }, { be: false }]]);
+    K.push(["dir", ["both", "long", "short"].map(v => ({ dir: v }))]);
+    if (c.setup === "retest") { K.push(["retestBars", [3, 6, 10].map(v => ({ retestBars: v }))]); K.push(["retestTol", [1, 2, 3, 5].map(v => ({ retestTol: v }))]); }
+    if (c.setup === "orb") { K.push(["orMins", [5, 15, 30].map(v => ({ orMins: v }))]); K.push(["orRetest", [{ orRetest: true }, { orRetest: false }]]); }
+    if (c.setup === "ema") { K.push(["emaFast", [9, 20, 34].map(v => ({ emaFast: v }))]); K.push(["emaTrend", [50, 100, 200].map(v => ({ emaTrend: v }))]); }
+    if (c.setup === "fade") K.push(["breakMin", [0, 1, 2, 4].map(v => ({ breakMin: v }))]);
+    return K;
+  }
+  const OPT_KEYS = ["targetType", "targetR", "stopType", "stopBuf", "start", "end", "maxTrades", "stopAfterLoss", "be", "dir", "retestBars", "retestTol", "orMins", "orRetest", "emaFast", "emaTrend", "breakMin"];
+  function optimise(days, cfg, opts) {
+    const o = Object.assign({ budgetMs: 900, now: () => Date.now() }, opts), t0 = o.now();
+    const base = Object.assign({}, DEFAULTS, cfg), cut = Math.floor(days.length * 2 / 3);
+    const train = days.slice(0, cut), test = days.slice(cut);
+    const evalOn = (d, c) => stats(run(d, c).trades);
+    const baseTrain = evalOn(train, base), minN = Math.max(20, Math.floor(baseTrain.n * 0.4));
+    const score = s => s.n < minN ? -Infinity : s.expR * Math.sqrt(s.n);
+    let best = base, bestScore = score(baseTrain), bestTrain = baseTrain, tries = 1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [, cands] of knobs(best)) {
+        for (const ch of cands) {
+          if (o.now() - t0 > o.budgetMs) break;
+          const c = Object.assign({}, best, ch);
+          if (Object.keys(ch).every(k => best[k] === ch[k])) continue;
+          const s = evalOn(train, c); tries++;
+          const sc = score(s);
+          if (sc > bestScore + 1e-9) { best = c; bestScore = sc; bestTrain = s; }
+        }
+      }
+    }
+    const baseTest = evalOn(test, base), bestTest = evalOn(test, best);
+    const changes = OPT_KEYS.filter(k => JSON.stringify(best[k]) !== JSON.stringify(base[k]) && !(k === "targetR" && best.targetType === "eod")).map(k => ({ key: k, from: base[k], to: best[k] }));
+    const improved = changes.length > 0 && bestTest.n >= 10 && bestTest.expR > 0 && bestTest.expR >= baseTest.expR + 0.03;
+    const pick = s => ({ n: s.n, winRate: s.winRate, expR: s.expR, net: s.net, maxDD: s.maxDD, pf: isFinite(s.pf) ? s.pf : null });
+    return {
+      improved, changes, cfg: improved ? best : base, tries, ms: o.now() - t0,
+      split: { train: [train[0]?.date, train[train.length - 1]?.date], test: [test[0]?.date, test[test.length - 1]?.date] },
+      base: { train: pick(baseTrain), test: pick(baseTest) }, best: { train: pick(bestTrain), test: pick(bestTest) }
+    };
+  }
+
+  const api = { decodeDay, run, stats, optimise, DEFAULTS, PV, LEVEL_NAMES, toMin };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LabEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);

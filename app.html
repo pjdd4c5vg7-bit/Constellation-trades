@@ -135,6 +135,11 @@ canvas.chart { width: 100%; height: 220px; display: block; }
 .bars .track i { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
 .bars .n { font: 12px var(--mono); font-variant-numeric: tabular-nums; text-align: right; min-width: 72px; }
 .note { font-size: 13px; color: var(--muted); }
+.sh-card { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; }
+.btnlink { font: 600 14px var(--body); border-radius: 9px; padding: 9px 14px; border: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+.sh-verdict.bad { border-color: var(--loss); } .sh-verdict.good { border-color: var(--win); }
+.sh-table tr[data-d] { cursor: pointer; } .sh-table tr.open td { border-bottom: 0; }
+.sh-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; font-size: 13px; padding: 4px 0 8px; } .sh-two > div { display: flex; flex-direction: column; gap: 4px; }
 .sky-box { position: relative; height: 440px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #05070d; }
 #sky { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .sky-legend { position: absolute; left: 12px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px 12px; font: 12px var(--body); color: var(--muted); pointer-events: none; }
@@ -260,7 +265,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="row"><div class="mode" id="mode"><i></i><span>Connecting…</span></div><button type="button" class="primary" id="upgrade" hidden style="padding:6px 12px">Go Pro</button><a class="mode" id="billing" hidden href="#" target="_blank" rel="noopener" style="text-decoration:none">Billing</a><button type="button" class="primary" id="hdr-signup" hidden style="padding:6px 12px">Create free account</button><button type="button" class="ghost" id="signout" hidden style="padding:6px 12px">Sign out</button></div>
     </div>
     <nav aria-label="Views">
-      <a href="#today">Today</a><a href="#live">Live</a><a href="#journal">Journal</a><a href="#accounts">Accounts</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="lab.html">Lab</a><a href="learn.html">Learn</a>
+      <a href="#today">Today</a><a href="#live">Live</a><a href="#journal">Journal</a><a href="#accounts">Accounts</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#shadow">Shadow</a><a href="#sky">Sky</a><a href="lab.html">Lab</a><a href="learn.html">Learn</a>
     </nav>
   </div>
 </header>
@@ -484,6 +489,16 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       </div>
       <div class="panel"><div class="row" style="justify-content:space-between"><h2>Flagged trades</h2><span class="note" id="audit-count"></span></div><div id="audit-list"></div></div>
     </div>
+  </section>
+
+  <!-- SHADOW -->
+  <section data-view="shadow" aria-label="Shadow trader" hidden>
+    <div class="panel">
+      <h2>Your shadow trader</h2>
+      <p class="note" style="font-size:14px;margin:0">Your shadow follows your written rules and nothing else, on the same days you traded, using real MNQ futures data. The gap between you and it is what going off-plan cost you, or made you.</p>
+      <div id="sh-rules"></div>
+    </div>
+    <div id="sh-out" style="display:flex;flex-direction:column;gap:16px"></div>
   </section>
 
   <!-- ACCOUNTS -->
@@ -780,8 +795,93 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
 }
 
+
+// ---------------- shadow trader ----------------
+// The trader's own rules, run by the Lab engine on our server, on the days they actually traded.
+const FN_BACKTEST = (window.SUPABASE_URL || "") + "/functions/v1/backtest", FN_PARSE = (window.SUPABASE_URL || "") + "/functions/v1/strategy-parse";
+let shCache = { key: "", res: null }, shOpen = null, shEditing = false, shBusy = false;
+async function edgeCall(url, body) {
+  const { data } = await sb.auth.getSession();
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", apikey: window.SUPABASE_ANON_KEY || "", authorization: "Bearer " + (data.session?.access_token || "") }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || "Something went wrong"); e.status = r.status; throw e; } return j;
+}
+const nqTrades = () => trades.filter(t => (t.inst === "MNQ" || t.inst === "NQ") && t.entry != null && t.exit != null && t.date);
+function usualSize() { // median size in MNQ contracts, so the shadow risks what the trader risks
+  const q = nqTrades().map(t => (t.qty || 1) * (t.inst === "NQ" ? 10 : 1)).sort((a, b) => a - b);
+  return q.length ? Math.max(1, Math.round(q[Math.floor(q.length / 2)])) : 1;
+}
+function shadowCfg() {
+  const s = plan.shadow; if (!s) return null;
+  return Object.assign({}, s.cfg, { inst: "MNQ", sizing: "fixed", contracts: usualSize(), commission: s.cfg.commission ?? 1.5, slipTicks: s.cfg.slipTicks ?? 1 });
+}
+function renderShadowRules() {
+  const el = document.getElementById("sh-rules"), s = plan.shadow;
+  if (mode !== "live") { el.innerHTML = `<div class="banner">Create a free account to meet your shadow. It needs your real trades and runs on our server.</div><button type="button" class="primary" onclick="document.getElementById('hdr-signup').click()">Create free account</button>`; return; }
+  if (s && !shEditing) {
+    el.innerHTML = `<div class="sh-card"><span class="label">Your rules</span><b>${esc(s.name)}</b><span>${esc(s.understood || "")}</span>${s.untestable?.length ? `<span class="note">Not tested: ${esc(s.untestable.join(" "))}</span>` : ""}</div>
+      <div class="row"><button type="button" id="sh-change">Change my rules</button><a class="btnlink" href="lab.html#s=${btoa(unescape(encodeURIComponent(JSON.stringify(s.cfg))))}">Open in the Lab</a></div>`;
+    document.getElementById("sh-change").onclick = () => { shEditing = true; renderShadowRules(); };
+    return;
+  }
+  el.innerHTML = `<label class="field"><span class="label">Tell your shadow your rules</span><textarea id="sh-text" maxlength="2500" placeholder="e.g. I trade the New York open on MNQ. After 9:45 I wait for a break of yesterday's high or low, then a retest. Stop past the retest candle, 2R target, max 2 trades, done after a loss.">${esc(s?.text || "")}</textarea></label>
+    <div class="row"><button type="button" class="primary" id="sh-set" style="flex:1">Set my rules</button>${s ? `<button type="button" id="sh-cancel">Cancel</button>` : ""}</div><div class="note" id="sh-msg" role="status"></div>`;
+  document.getElementById("sh-set").onclick = setShadowRules;
+  if (s) document.getElementById("sh-cancel").onclick = () => { shEditing = false; renderShadowRules(); };
+}
+async function setShadowRules() {
+  const text = document.getElementById("sh-text").value.trim(), msg = document.getElementById("sh-msg"), btn = document.getElementById("sh-set");
+  if (text.length < 20) { msg.textContent = "Write a bit more: what you trade off, when you enter, your stop and target."; return; }
+  btn.disabled = true; btn.textContent = "Reading your rules…"; msg.textContent = "";
+  try {
+    const j = await edgeCall(FN_PARSE, { text });
+    plan.shadow = { cfg: j.cfg, name: j.cfg.name, understood: j.understood, untestable: j.untestable, text, set: today() };
+    shEditing = false; shCache.key = ""; queuePlanSave(); renderShadow();
+  } catch (e) { msg.textContent = e.message === "not_configured" ? "Rule reading isn't switched on yet." : e.message; }
+  finally { btn.disabled = false; btn.textContent = "Set my rules"; }
+}
+async function renderShadow() {
+  renderShadowRules();
+  const out = document.getElementById("sh-out"), cfg = shadowCfg();
+  if (mode !== "live" || !cfg) { out.innerHTML = mode === "live" ? `<div class="note">Once your rules are set, every day you traded Nasdaq gets compared with what your rules would have done.</div>` : ""; return; }
+  const ts = nqTrades(), dates = [...new Set(ts.map(t => t.date))].sort().slice(-500);
+  if (!dates.length) { out.innerHTML = `<div class="banner">Import or log some MNQ or NQ trades first. Your shadow trades the same days you did.</div>`; return; }
+  const key = JSON.stringify([cfg, dates]);
+  if (shCache.key !== key) {
+    if (shBusy) return; shBusy = true;
+    out.innerHTML = `<div class="note">Your shadow is trading your ${dates.length} day${dates.length > 1 ? "s" : ""}…</div>`;
+    try { shCache = { key, res: await edgeCall(FN_BACKTEST, { action: "shadow", cfg, dates }) }; }
+    catch (e) { out.innerHTML = `<div class="banner">Couldn't reach your shadow. ${esc(e.message)}</div>`; shBusy = false; return; }
+    shBusy = false;
+  }
+  const res = shCache.res, covered = new Set(res.covered);
+  const days = dates.slice().reverse().map(d => {
+    const mine = ts.filter(t => t.date === d), sh = res.trades.filter(t => t.date === d);
+    return { d, ok: covered.has(d), mine, sh, you: mine.reduce((s, t) => s + calc(t).pnl, 0), rules: sh.reduce((s, t) => s + t.pnl, 0) };
+  });
+  const cmp = days.filter(x => x.ok), you = cmp.reduce((s, x) => s + x.you, 0), rules = cmp.reduce((s, x) => s + x.rules, 0), gap = you - rules;
+  const nYou = cmp.reduce((s, x) => s + x.mine.length, 0), nRules = cmp.reduce((s, x) => s + x.sh.length, 0);
+  const shWins = cmp.filter(x => x.rules > x.you).length;
+  const verdict = !cmp.length ? "" : gap < 0
+    ? `<b>Going off-plan cost you ${money(-gap)}</b> over ${cmp.length} day${cmp.length > 1 ? "s" : ""}. ${rules > 0 ? "Your rules made money; going your own way made less. The strategy isn't the problem, following it is. The Live session lock-out is built for exactly this." : "Your rules lost too, just less. Fix the strategy in the Lab, then fix the discipline."}`
+    : `<b>You beat your rules by ${money(gap)}</b> over ${cmp.length} day${cmp.length > 1 ? "s" : ""}. ${cmp.length < 20 ? "That's too few days to call it skill yet. Keep comparing." : "Your judgement is adding value. Consider writing what you do differently into your rules."}`;
+  out.innerHTML = `${cmp.length ? `<div class="banner sh-verdict ${gap < 0 ? "bad" : "good"}"><span>${verdict}</span></div>` : ""}
+    <div class="kpis">
+      <div class="kpi"><span class="label">Your rules</span><span class="v ${cls(rules)}">${smoney(rules)}</span><span class="s">${nRules} trade${nRules === 1 ? "" : "s"} · ${cfg.contracts} MNQ each</span></div>
+      <div class="kpi"><span class="label">What you did</span><span class="v ${cls(you)}">${smoney(you)}</span><span class="s">${nYou} trade${nYou === 1 ? "" : "s"}</span></div>
+      <div class="kpi"><span class="label">Difference</span><span class="v ${cls(gap)}">${smoney(gap)}</span><span class="s">your rules did better on ${shWins} of ${cmp.length} days</span></div>
+    </div>
+    <div class="panel"><h2>Day by day</h2><p class="note" style="margin:0">Tap a day to see both sets of trades.</p>
+      <div class="table-wrap"><table class="sh-table"><thead><tr><th>Day</th><th class="num">Rules</th><th class="num">You</th><th class="num">Gap</th></tr></thead><tbody>
+      ${days.map(x => `<tr data-d="${x.d}" tabindex="0" class="${shOpen === x.d ? "open" : ""}"><td>${esc(fmtDay(x.d))}</td>${x.ok ? `<td class="num ${cls(x.rules)}">${x.sh.length ? smoney(x.rules) : "no trade"}</td><td class="num ${cls(x.you)}">${smoney(x.you)}</td><td class="num ${cls(x.you - x.rules)}">${smoney(x.you - x.rules)}</td>` : `<td colspan="3" class="mut">Waiting for market data</td>`}</tr>
+        ${shOpen === x.d && x.ok ? `<tr class="sh-detail"><td colspan="4"><div class="sh-two"><div><span class="label">Your rules</span>${x.sh.length ? x.sh.map(t => `<div class="num">${fmtMin(t.t)} ${t.dir > 0 ? "Long" : "Short"} ${t.entry} → ${t.exit} <span class="mut">${esc(t.why)}</span> <span class="${cls(t.pnl)}">${smoney(t.pnl)}</span></div>`).join("") : `<div class="mut">No setup. Your rules sat this day out.</div>`}</div><div><span class="label">You</span>${x.mine.map(t => { const c = calc(t); return `<div class="num">${esc(t.time || "")} ${t.dir === "short" ? "Short" : "Long"} ${t.qty} ${esc(t.inst)} ${t.entry} → ${t.exit} <span class="${cls(c.pnl)}">${smoney(c.pnl)}</span></div>`; }).join("")}</div></div></td></tr>` : ""}`).join("")}
+      </tbody></table></div></div>
+    <div class="note">Your shadow enters on 5-minute candle closes with 1 tick of slippage and $${(cfg.commission ?? 1.5).toFixed(2)} fees per contract, sized at your usual ${cfg.contracts} MNQ. Your rules' times are ${cfg.tz === "uk" ? "UK" : "New York"} time. Market data runs to ${esc(fmtDay(res.last))}; newer days fill in as data is added.</div>`;
+  out.querySelectorAll("tr[data-d]").forEach(tr => { const go = () => { shOpen = shOpen === tr.dataset.d ? null : tr.dataset.d; renderShadow(); }; tr.onclick = go; tr.onkeydown = e => { if (e.key === "Enter") go(); }; });
+}
+const fmtMin = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
 // ---------------- routing ----------------
-const VIEWS = ["today", "live", "journal", "accounts", "stats", "audit", "sky"];
+const VIEWS = ["today", "live", "journal", "accounts", "stats", "audit", "shadow", "sky"];
 const curView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
@@ -792,6 +892,7 @@ function route() {
   document.body.classList.toggle("live-mode", v === "live" && !out);
   if (v === "live") { renderLive(); syncWake(); } else { releaseWake(); document.title = baseTitle; }
   if (v === "stats") drawEquity();
+  if (v === "shadow") renderShadow();
   if (v === "sky") { skyResize(); }
 }
 window.addEventListener("hashchange", route);
@@ -2079,7 +2180,7 @@ setInterval(() => { if (curView() === "live" && mode !== "signedout") renderLive
 lvDefaults(); renderLiveSetups();
 
 // ---------------- render ----------------
-function renderAll() { renderToday(); renderLive(); renderJournal(); renderAccounts(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
+function renderAll() { if (curView() === "shadow") renderShadow(); renderToday(); renderLive(); renderJournal(); renderAccounts(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
 resetForm(); renderAll(); route(); requestAnimationFrame(skyFrame);
 window.addEventListener("resize", () => { drawEquity(); });
 connect();

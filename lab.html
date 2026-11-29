@@ -112,6 +112,21 @@ td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: 
 .empty b { display: block; color: var(--fg); font: 700 18px var(--display); margin-bottom: 6px; }
 details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 details p, details li { color: #c4cce0; font-size: 14px; }
+.modal { position: fixed; inset: 0; background: rgba(5,8,16,.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40; }
+.modal[hidden] { display: none; }
+.modal .sheet { position: relative; width: min(460px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+.modal h2 { font: 800 21px/1.2 var(--display); margin: 0; padding-right: 28px; }
+.modal p { margin: 0; line-height: 1.55; color: #c4cce0; }
+.modal .x { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 20px; background: transparent; }
+.modal .tag { align-self: flex-start; font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent); padding: 3px 9px; border-radius: 999px; }
+.opt-proof { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.opt-proof div { display: flex; flex-direction: column; gap: 2px; } .opt-proof b { font: 700 24px var(--mono); } .opt-proof .arrow { color: var(--muted); font-size: 20px; }
+.opt-rows { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.opt-rows .blur { filter: blur(6px); user-select: none; }
+.opt-load { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; padding: 12px 0; }
+.spin { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-size: 14px; z-index: 30; }
 .lockwall { text-align: center; padding: 36px 18px; border: 1px dashed var(--accent); border-radius: 16px; }
 .saved { display: flex; flex-direction: column; gap: 4px; }
@@ -503,7 +518,7 @@ $("r-eq").addEventListener("pointermove", e => {
 $("r-eq").addEventListener("pointerleave", () => $("r-tip").hidden = true);
 addEventListener("resize", () => { if (last) drawEq(); });
 const narrow = () => matchMedia("(max-width: 979px)").matches;
-$("run").addEventListener("click", async () => { await runTest(); if (narrow() && last && !$("r-body").hidden) $("r-verdict").scrollIntoView({ behavior: "smooth", block: "start" }); });
+$("run").addEventListener("click", async () => { await runTest(); if (narrow() && last && !$("r-body").hidden) $("r-verdict").scrollIntoView({ behavior: "smooth", block: "start" }); if (last && !$("r-body").hidden) offerOptimised(); });
 $("csv").addEventListener("click", () => {
   if (!last) return;
   const rows = [["date", "time", "side", "setup", "entry", "stop", "target", "exit", "exit_reason", "contracts", "points", "r", "pnl_usd"]].concat(last.res.trades.map(x => [x.date, hm(x.t), x.dir > 0 ? "long" : "short", x.setup, x.entry, x.stop, x.target ?? "", x.exit, x.why, x.qty, x.pts.toFixed(2), x.r.toFixed(3), x.pnl.toFixed(2)]));
@@ -569,11 +584,71 @@ async function readStrategy() {
     try { sessionStorage.removeItem("ct-lab-ai"); } catch (e) {}
     await runTest();
     if (matchMedia("(max-width: 979px)").matches && last) $("r-verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (last) offerOptimised();
   } catch (e) { toast("Couldn't reach the server. Check your connection."); }
   finally { btn.disabled = false; btn.textContent = "Turn this into rules"; }
 }
 $("ai-go").addEventListener("click", readStrategy);
 try { const t = sessionStorage.getItem("ct-lab-ai"); if (t) $("ai-text").value = t; } catch (e) {}
+
+
+// ---------- optimised version (popup after each test; the rules themselves are Pro) ----------
+const OPT_LABEL = { target: "Target", stopType: "Stop", stopBuf: "Stop buffer", start: "Take trades from", end: "Until", maxTrades: "Max trades a day", stopAfterLoss: "Done for the day after a loss", be: "Move stop to entry at +1R", dir: "Direction", retestBars: "Retest within", retestTol: "Retest within", orMins: "Opening range", orRetest: "Wait for a retest of the range", emaFast: "Pullback EMA", emaTrend: "Trend EMA", breakMin: "Close beyond the level by" };
+const STOP_WORDS = { signal: "beyond the entry candle", level: "beyond the level", range: "other side of the opening range", fixed: "fixed points", atr: "multiple of ATR" };
+function optRows(changes, c0, c1) {
+  const tz = c1.tz === "uk" ? " UK" : " NY", yn = v => v ? "yes" : "no";
+  const fmt = (k, v, c) => k === "target" ? (c.targetType === "eod" ? "none, hold to the close-out" : c.targetType === "pts" ? c.targetPts + " pts" : c.targetR + "R")
+    : k === "stopType" ? STOP_WORDS[v] || v : k === "stopBuf" || k === "retestTol" || k === "breakMin" ? v + " pts" : k === "start" || k === "end" ? v + tz
+    : k === "dir" ? ({ both: "both ways", long: "longs only", short: "shorts only" })[v] : k === "retestBars" ? v + " candles" : k === "orMins" ? v + " min" : typeof v === "boolean" ? yn(v) : String(v);
+  const keys = [...new Set(changes.map(x => x.key === "targetType" || x.key === "targetR" ? "target" : x.key))];
+  return keys.map(k => `<li><span class="mut">${esc(OPT_LABEL[k] || k)}:</span> ${esc(fmt(k, c0[k], c0))} → <b>${esc(fmt(k, c1[k], c1))}</b></li>`).join("");
+}
+function optModal(html) {
+  let m = $("optm");
+  if (!m) {
+    m = document.createElement("div"); m.id = "optm"; m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "optm-t");
+    m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) m.hidden = true; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") m.hidden = true; });
+    document.body.appendChild(m);
+  }
+  m.innerHTML = `<div class="sheet"><button type="button" class="x" data-close aria-label="Close">×</button>${html}</div>`; m.hidden = false;
+  return m;
+}
+const r2 = v => (v >= 0 ? "+" : "") + v.toFixed(2) + "R";
+let optSeq = 0;
+async function offerOptimised() {
+  if (!userId || !last) return;
+  const seq = ++optSeq, mine = strip(cfg);
+  optModal(`<div class="opt-load"><span class="spin" aria-hidden="true"></span><h2 id="optm-t">Looking for a better version of your rules…</h2><p class="mut">Trying small tweaks on older data, then checking them on recent data they've never seen.</p></div>`);
+  try {
+    const { data } = await sb.auth.getSession();
+    const o = await callLab({ action: "optimise", cfg: mine, period: cfg.period }, data.session?.access_token);
+    if (seq !== optSeq || $("optm").hidden) return;
+    const g = o.gain, recent = `${fmtD(g.split.test[0])} to ${fmtD(g.split.test[1])}`;
+    if (!o.improved) {
+      optModal(g.from > 0
+        ? `<h2 id="optm-t">Your rules are hard to beat</h2><p>We tried ${o.tries} small tweaks. The ones that looked better on older data didn't hold up on recent data (${recent}), so we're not suggesting any. That's a good sign your result isn't a fluke.</p><button type="button" class="primary" data-close>Nice</button>`
+        : `<h2 id="optm-t">No small tweak fixes this one</h2><p>We tried ${o.tries} variations. The ones that looked better on older data fell apart on recent data (${recent}). Changing a number won't save it; the idea itself needs rethinking. Try a different setup or time of day.</p><button type="button" class="primary" data-close>Got it</button>`);
+      return;
+    }
+    const proof = `<div class="opt-proof"><div><span class="label">Your rules</span><b class="${g.from >= 0 ? "pos" : "neg"}">${r2(g.from)}</b></div><div class="arrow">→</div><div><span class="label">Optimised</span><b class="pos">${r2(g.to)}</b></div></div><p class="mut" style="font-size:13px">Average result per trade on ${recent}, recent data the search never saw (${g.n} trades).</p>`;
+    if (!o.pro) {
+      optModal(`<span class="tag">Pro</span><h2 id="optm-t">We found a better version of your rules</h2>${proof}<ul class="opt-rows locked">${Array.from({ length: o.count }, () => `<li><span class="blur">Stop beyond the level</span> → <b class="blur">2.5R target</b></li>`).join("")}</ul><button type="button" class="primary" id="opt-buy" style="width:100%">Unlock the optimised rules · £20/month</button><p class="mut" style="font-size:12px;text-align:center;margin:8px 0 0">Cancel any time. Every test you run gets checked like this.</p>`);
+      $("opt-buy").addEventListener("click", () => {
+        const link = window.STRIPE_PAYMENT_LINK; if (!link) return toast("Payments aren't set up yet");
+        const em = data.session?.user?.email;
+        location.href = link + "?client_reference_id=" + encodeURIComponent(userId) + (em ? "&prefilled_email=" + encodeURIComponent(em) : "");
+      });
+      return;
+    }
+    optModal(`<span class="tag">Pro</span><h2 id="optm-t">A better version of your rules</h2>${proof}<span class="label">What changes</span><ul class="opt-rows">${optRows(o.changes, Object.assign({}, BASE, mine), o.cfg)}</ul><p class="mut" style="font-size:13px">Past results don't guarantee future ones. Fewer, smaller changes are more trustworthy than many.</p><div class="row"><button type="button" class="primary" id="opt-use" style="flex:1">Use these rules</button><button type="button" data-close>Keep mine</button></div>`);
+    $("opt-use").addEventListener("click", async () => {
+      cfg = Object.assign({}, cfg, Object.fromEntries(Object.keys(o.cfg).filter(k => k in BASE && k !== "name" && k !== "notes").map(k => [k, o.cfg[k]])));
+      cfg.name = (cfg.name || "My strategy").replace(/ \(optimised\)$/, "") + " (optimised)"; preset = null; fillForm(); $("optm").hidden = true; await runTest();
+    });
+  } catch (e) { if (seq === optSeq) $("optm").hidden = true; }
+}
+const fmtD = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 // ---------- access (Pro; open during the beta) ----------
 let locked = false;
