@@ -8,7 +8,7 @@ A trading journal for prop-firm futures traders: plan the session, log every tra
 |---|---|
 | `index.html` | The landing page: sign-up, demo, quick pass simulator, pricing, FAQ |
 | `lab.html`, `lab-engine.js` | Strategy Lab: build rules, backtest them on 5-minute Nasdaq history |
-| `data/nasdaq/` | MNQ futures 5-minute history used by the Lab (imported with `scripts/import_mnq_csv.py`; new days appended by `.github/workflows/nasdaq-data.yml`) |
+| `supabase/functions/backtest/` | Runs Lab tests on the server. The licensed MNQ history (`mnq.json`, built with `scripts/import_mnq_csv.py`) lives in the private `market-data` storage bucket and is never sent to browsers. Keep `lab-engine.js` here in sync with the root copy. |
 | `learn.html` | Free lessons: expectancy, prop evaluation simulator, losing streaks, sizing |
 | `privacy.html`, `terms.html` | Privacy policy and terms of use (set `CONTACT_EMAIL` in `config.js`) |
 | `favicon.svg`, `og.png` | Browser icon and the preview image shown when the link is shared |

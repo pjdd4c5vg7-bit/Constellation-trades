@@ -1,0 +1,4 @@
+mnq.json
+*.csv
+constellation-data/
+__pycache__/
