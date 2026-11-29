@@ -35,20 +35,30 @@ import urllib.request
 from zoneinfo import ZoneInfo
 
 SYMBOL = "USATECHIDXUSD"
+BUDGET = 38 * 60          # seconds of downloading per run before saving what we have
+T0 = time.time()
+ERRORS = {}
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "nasdaq")
 NY, UK, UTC = ZoneInfo("America/New_York"), ZoneInfo("Europe/London"), dt.timezone.utc
 KEEP_FROM, KEEP_TO = 60, 16 * 60 + 15        # New York minutes kept as 5-minute bars
 RTH_OPEN, RTH_CLOSE = 9 * 60 + 30, 16 * 60   # regular session, New York time
 
 
+def note_error(kind):
+    ERRORS[kind] = ERRORS.get(kind, 0) + 1
+
+
 def fetch_day(day):
-    """Return the 1-minute candles for one UTC day as raw tuples, [] when empty."""
+    """Return the 1-minute candles for one UTC day as raw tuples, [] when empty, None when it failed."""
+    if time.time() - T0 > BUDGET:
+        note_error("skipped: time budget used up")
+        return day, None
     url = (f"https://datafeed.dukascopy.com/datafeed/{SYMBOL}/{day.year}/"
            f"{day.month - 1:02d}/{day.day:02d}/BID_candles_min_1.bi5")
-    for attempt in range(5):
+    for attempt in range(3):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (constellation-data)"})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 blob = r.read()
             if not blob:
                 return day, []
@@ -57,10 +67,12 @@ def fetch_day(day):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return day, []
-            time.sleep(1.5 * (attempt + 1))
-        except Exception:
-            time.sleep(1.5 * (attempt + 1))
-    raise RuntimeError(f"Could not download {url}")
+            note_error(f"HTTP {e.code}")
+            time.sleep(2 * (attempt + 1))
+        except Exception as e:
+            note_error(type(e).__name__)
+            time.sleep(2 * (attempt + 1))
+    return day, None
 
 
 def detect_layout(sample):
@@ -81,9 +93,9 @@ def detect_layout(sample):
 def build(start, end):
     days = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
     rows = {}
-    with cf.ThreadPoolExecutor(max_workers=8) as ex:
+    with cf.ThreadPoolExecutor(max_workers=12) as ex:
         for day, recs in ex.map(fetch_day, days):
-            rows[day] = recs
+            rows[day] = recs or []
     sample = [r for d in sorted(rows) for r in rows[d]][:20000]
     if not sample:
         raise RuntimeError("No data returned at all")
@@ -142,6 +154,71 @@ def build(start, end):
     return out
 
 
+def build_from_minutes(minutes):
+    """Same session building as build(), from (New York datetime, o, h, l, c) quarter-point minutes."""
+    sessions = {}
+    for m in minutes:
+        sd = (m[0] + dt.timedelta(hours=6)).date()
+        if sd.weekday() < 5:
+            sessions.setdefault(sd, []).append(m)
+    out, prev_rth = [], None
+    for sd in sorted(sessions):
+        ms = sessions[sd]
+        nym = lambda t: t.hour * 60 + t.minute if t.date() == sd else t.hour * 60 + t.minute - 1440
+        rth = [m for m in ms if RTH_OPEN <= nym(m[0]) < RTH_CLOSE]
+        over = [m for m in ms if nym(m[0]) < RTH_OPEN]
+        bars = {}
+        for m in ms:
+            mm = nym(m[0])
+            if KEEP_FROM <= mm < KEEP_TO:
+                s_ = mm // 5; b = bars.get(s_)
+                bars[s_] = [s_, m[1], m[2], m[3], m[4]] if b is None else [s_, b[1], max(b[2], m[2]), min(b[3], m[3]), m[4]]
+        if len(rth) < 40 or not bars:
+            prev_rth = rth or prev_rth
+            continue
+        k = [bars[x] for x in sorted(bars)]; base = k[0][1]; lv = [None] * 5
+        if prev_rth:
+            lv[0], lv[1], lv[2] = max(m[2] for m in prev_rth) - base, min(m[3] for m in prev_rth) - base, prev_rth[-1][4] - base
+        if over:
+            lv[3], lv[4] = max(m[2] for m in over) - base, min(m[3] for m in over) - base
+        noon = dt.datetime(sd.year, sd.month, sd.day, 12, tzinfo=NY)
+        x = int((noon.astimezone(UK).utcoffset() - noon.utcoffset()).total_seconds() // 60)
+        out.append({"d": sd.isoformat(), "x": x, "b": base, "lv": lv, "k": [[b[0], b[1] - base, b[2] - base, b[3] - base, b[4] - base] for b in k]})
+        prev_rth = rth
+    return out
+
+
+def yahoo_days():
+    """Backup source: Yahoo Finance NQ=F 5-minute candles (about the last 60 days)."""
+    url = "https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval=5m&range=60d&includePrePost=true"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        j = json.load(r)
+    res = j["chart"]["result"][0]; q = res["indicators"]["quote"][0]
+    minutes = []
+    for i, ts in enumerate(res["timestamp"]):
+        o, h, l, c = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+        if None in (o, h, l, c):
+            continue
+        t = dt.datetime.fromtimestamp(ts, UTC).astimezone(NY)
+        qq = lambda v: round(v * 4)
+        minutes.append((t, qq(o), qq(h), qq(l), qq(c)))
+    return build_from_minutes(minutes)
+
+
+def write_index(status_source):
+    years = sorted({int(f[:4]) for f in os.listdir(OUT) if f[:4].isdigit() and f.endswith(".json")})
+    all_days = []
+    for y in years:
+        all_days += [d["d"] for d in json.load(open(os.path.join(OUT, f"{y}.json")))["days"]]
+    if not all_days:
+        return None
+    idx = {"years": years, "first": min(all_days), "last": max(all_days), "days": len(all_days),
+           "updated": dt.datetime.now(UTC).isoformat(timespec="seconds"), "symbol": "NQ", "tick": 0.25, "source": status_source}
+    json.dump(idx, open(os.path.join(OUT, "index.json"), "w"), indent=1)
+    return idx
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="")
@@ -156,32 +233,41 @@ def main():
         first_year = dt.date.fromisoformat(old["last"]).year
     else:
         first_year = 2023
-    start = dt.date(first_year, 1, 1) - dt.timedelta(days=10)  # context for previous-day levels
-    status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "from": start.isoformat(), "to": today.isoformat()}
-    try:
-        days = build(start, today)
-        by_year = {}
-        for d in days:
-            y = int(d["d"][:4])
-            if y >= first_year:
-                by_year.setdefault(y, []).append(d)
-        for y, ds in by_year.items():
+    source = "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
+    status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "from_year": first_year, "years_written": [], "source": "dukascopy"}
+    total = 0
+    # Newest year first, so a run that runs out of time still leaves the most useful data.
+    for y in range(today.year, first_year - 1, -1):
+        start, end = dt.date(y, 1, 1) - dt.timedelta(days=10), min(dt.date(y, 12, 31), today)
+        try:
+            days = [d for d in build(start, end) if int(d["d"][:4]) == y]
+        except Exception as e:
+            status.setdefault("year_errors", {})[str(y)] = f"{type(e).__name__}: {e}"
+            days = []
+        if days:
             with open(os.path.join(OUT, f"{y}.json"), "w") as f:
-                json.dump({"days": ds}, f, separators=(",", ":"))
-        years = sorted({int(f[:4]) for f in os.listdir(OUT) if f[:4].isdigit() and f.endswith(".json")})
-        all_days = []
-        for y in years:
-            all_days += [d["d"] for d in json.load(open(os.path.join(OUT, f"{y}.json")))["days"]]
-        idx = {"years": years, "first": min(all_days), "last": max(all_days), "days": len(all_days),
-               "updated": status["ran"], "symbol": "NQ", "tick": 0.25,
-               "source": "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"}
-        json.dump(idx, open(idx_path, "w"), indent=1)
-        status.update(ok=True, days=len(days), years=sorted(by_year))
-    except Exception as e:  # keep a record the site owner can read in the repo
-        status.update(ok=False, error=f"{type(e).__name__}: {e}")
+                json.dump({"days": days}, f, separators=(",", ":"))
+            status["years_written"].append(y); total += len(days)
+        if time.time() - T0 > BUDGET:
+            status["stopped_early"] = True
+            break
+    if total == 0 and not old:
+        try:
+            ydays = yahoo_days()
+            by_year = {}
+            for d in ydays:
+                by_year.setdefault(int(d["d"][:4]), []).append(d)
+            for y, ds in by_year.items():
+                json.dump({"days": ds}, open(os.path.join(OUT, f"{y}.json"), "w"), separators=(",", ":"))
+            total = len(ydays); status["source"] = "yahoo"; status["years_written"] = sorted(by_year)
+            source = "Yahoo Finance NQ=F futures 5-minute candles (last 60 days; backup source)"
+        except Exception as e:
+            status["yahoo_error"] = f"{type(e).__name__}: {e}"
+    idx = write_index(source) if total else None
+    status.update(ok=bool(total), days=total, seconds=round(time.time() - T0), errors=ERRORS, index=idx and {k: idx[k] for k in ("first", "last", "days")})
     json.dump(status, open(os.path.join(OUT, "status.json"), "w"), indent=1)
     print(json.dumps(status))
-    return 0 if status.get("ok") else 1
+    return 0 if total else 1
 
 
 if __name__ == "__main__":
