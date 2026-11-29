@@ -1,7 +1,25 @@
 {
- "ran": "2026-11-28T23:54:23+00:00",
- "from": "2022-12-22",
- "to": "2026-11-28",
- "ok": false,
- "error": "RuntimeError: Could not download https://datafeed.dukascopy.com/datafeed/USATECHIDXUSD/2023/02/15/BID_candles_min_1.bi5"
+ "ran": "2026-11-29T01:04:59+00:00",
+ "from_year": 2023,
+ "years_written": [
+  2026,
+  2025,
+  2024
+ ],
+ "source": "dukascopy",
+ "stopped_early": true,
+ "ok": true,
+ "days": 409,
+ "seconds": 2295,
+ "errors": {
+  "URLError": 602,
+  "HTTP 503": 394,
+  "TimeoutError": 149,
+  "skipped: time budget used up": 202
+ },
+ "index": {
+  "first": "2024-01-02",
+  "last": "2026-11-25",
+  "days": 409
+ }
 }
