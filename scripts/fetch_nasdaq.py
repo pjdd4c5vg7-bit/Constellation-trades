@@ -38,6 +38,8 @@ SYMBOL = "USATECHIDXUSD"
 BUDGET = 38 * 60          # seconds of downloading per run before saving what we have
 T0 = time.time()
 ERRORS = {}
+FAILED = set()            # UTC days whose file couldn't be downloaded
+DATA_VERSION = 2          # bump to force a clean rebuild of every year
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "nasdaq")
 NY, UK, UTC = ZoneInfo("America/New_York"), ZoneInfo("Europe/London"), dt.timezone.utc
 KEEP_FROM, KEEP_TO = 60, 16 * 60 + 15        # New York minutes kept as 5-minute bars
@@ -55,7 +57,8 @@ def fetch_day(day):
         return day, None
     url = (f"https://datafeed.dukascopy.com/datafeed/{SYMBOL}/{day.year}/"
            f"{day.month - 1:02d}/{day.day:02d}/BID_candles_min_1.bi5")
-    for attempt in range(3):
+    time.sleep(0.15)
+    for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (constellation-data)"})
             with urllib.request.urlopen(req, timeout=20) as r:
@@ -68,10 +71,11 @@ def fetch_day(day):
             if e.code == 404:
                 return day, []
             note_error(f"HTTP {e.code}")
-            time.sleep(2 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
         except Exception as e:
             note_error(type(e).__name__)
-            time.sleep(2 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
+    FAILED.add(day)
     return day, None
 
 
@@ -86,14 +90,15 @@ def detect_layout(sample):
             best = (name, ok, (io, ih, il, ic))
     closes = sorted(r[best[2][3]] for r in live) or [1]
     med = closes[len(closes) // 2]
-    div = next((d for d in (1, 10, 100, 1000, 10000, 100000) if 1000 <= med / d <= 200000), 1000)
+    # The Nasdaq 100 has traded between roughly 7,000 and 30,000 points; allow generous room either side.
+    div = next((d for d in (1, 10, 100, 1000, 10000, 100000) if 5000 <= med / d <= 60000), 1000)
     return best[2], div, best[1] / max(1, len(live))
 
 
 def build(start, end):
     days = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
     rows = {}
-    with cf.ThreadPoolExecutor(max_workers=12) as ex:
+    with cf.ThreadPoolExecutor(max_workers=4) as ex:
         for day, recs in ex.map(fetch_day, days):
             rows[day] = recs or []
     sample = [r for d in sorted(rows) for r in rows[d]][:20000]
@@ -122,12 +127,17 @@ def build(start, end):
             continue
         sessions.setdefault(sd, []).append(m)
 
-    out, prev_rth = [], None
+    out, prev_rth, prev_sd = [], None, None
     for sd in sorted(sessions):
         ms = sessions[sd]
         nym = lambda t: t.hour * 60 + t.minute if t.date() == sd else t.hour * 60 + t.minute - 1440
         rth = [m for m in ms if RTH_OPEN <= nym(m[0]) < RTH_CLOSE]
         over = [m for m in ms if nym(m[0]) < RTH_OPEN]
+        # A session spans the UTC days sd-1 and sd; if either file failed, its overnight range is incomplete.
+        over_ok = not ({sd, sd - dt.timedelta(days=1)} & FAILED)
+        # Previous-day levels only when the previous session really is the previous trading day:
+        # every UTC day in between downloaded fine (so any gap is a weekend or market holiday).
+        prev_ok = prev_sd is not None and not any(prev_sd + dt.timedelta(days=i) in FAILED for i in range(0, (sd - prev_sd).days + 1)) and (sd - prev_sd).days <= 4
         bars = {}
         for m in ms:
             mm = nym(m[0])
@@ -136,21 +146,22 @@ def build(start, end):
             s = mm // 5
             b = bars.get(s)
             bars[s] = [s, m[1], m[2], m[3], m[4]] if b is None else [s, b[1], max(b[2], m[2]), min(b[3], m[3]), m[4]]
-        if len(rth) < 200 or not bars:   # holidays and broken days
-            prev_rth = rth or prev_rth
+        if len(rth) < 200 or not bars:   # holidays, half days and broken days
+            if len(rth) >= 200:
+                prev_rth, prev_sd = rth, sd
             continue
         k = [bars[s] for s in sorted(bars)]
         base = k[0][1]
         lv = [None] * 5
-        if prev_rth:
+        if prev_rth and prev_ok:
             lv[0], lv[1], lv[2] = max(m[2] for m in prev_rth) - base, min(m[3] for m in prev_rth) - base, prev_rth[-1][4] - base
-        if over:
+        if over and over_ok:
             lv[3], lv[4] = max(m[2] for m in over) - base, min(m[3] for m in over) - base
         noon = dt.datetime(sd.year, sd.month, sd.day, 12, tzinfo=NY)
         x = int((noon.astimezone(UK).utcoffset() - noon.utcoffset()).total_seconds() // 60)
         out.append({"d": sd.isoformat(), "x": x, "b": base, "lv": lv,
                     "k": [[b[0], b[1] - base, b[2] - base, b[3] - base, b[4] - base] for b in k]})
-        prev_rth = rth
+        prev_rth, prev_sd = rth, sd
     return out
 
 
@@ -213,7 +224,7 @@ def write_index(status_source):
         all_days += [d["d"] for d in json.load(open(os.path.join(OUT, f"{y}.json")))["days"]]
     if not all_days:
         return None
-    idx = {"years": years, "first": min(all_days), "last": max(all_days), "days": len(all_days),
+    idx = {"v": DATA_VERSION, "years": years, "first": min(all_days), "last": max(all_days), "days": len(all_days),
            "updated": dt.datetime.now(UTC).isoformat(timespec="seconds"), "symbol": "NQ", "tick": 0.25, "source": status_source}
     json.dump(idx, open(os.path.join(OUT, "index.json"), "w"), indent=1)
     return idx
@@ -233,19 +244,31 @@ def main():
         first_year = dt.date.fromisoformat(old["last"]).year
     else:
         first_year = 2023
+    # Years to (re)build: the requested range, plus any earlier year that's still missing days.
+    expected = lambda y: 240 if y < today.year else 0
+    have = lambda y: len(json.load(open(os.path.join(OUT, f"{y}.json")))["days"]) if os.path.exists(os.path.join(OUT, f"{y}.json")) else 0
+    keep_old = bool(old and old.get("v") == DATA_VERSION)   # older formats are rebuilt from scratch
+    if not keep_old:
+        first_year = min(first_year, 2023)
+    todo = [y for y in range(today.year, 2022, -1) if y >= first_year or have(y) < expected(y) or not keep_old]
     source = "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
     status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "from_year": first_year, "years_written": [], "source": "dukascopy"}
     total = 0
     # Newest year first, so a run that runs out of time still leaves the most useful data.
-    for y in range(today.year, first_year - 1, -1):
+    for y in todo:
         start, end = dt.date(y, 1, 1) - dt.timedelta(days=10), min(dt.date(y, 12, 31), today)
         try:
             days = [d for d in build(start, end) if int(d["d"][:4]) == y]
         except Exception as e:
             status.setdefault("year_errors", {})[str(y)] = f"{type(e).__name__}: {e}"
             days = []
+        path = os.path.join(OUT, f"{y}.json")
+        if days and keep_old and os.path.exists(path):   # never lose good days because today's download missed them
+            merged = {d["d"]: d for d in json.load(open(path))["days"]}
+            merged.update({d["d"]: d for d in days})
+            days = [merged[k] for k in sorted(merged)]
         if days:
-            with open(os.path.join(OUT, f"{y}.json"), "w") as f:
+            with open(path, "w") as f:
                 json.dump({"days": days}, f, separators=(",", ":"))
             status["years_written"].append(y); total += len(days)
         if time.time() - T0 > BUDGET:
