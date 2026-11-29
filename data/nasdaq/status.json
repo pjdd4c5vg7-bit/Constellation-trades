@@ -1,0 +1,7 @@
+{
+ "ran": "2026-11-28T23:54:23+00:00",
+ "from": "2022-12-22",
+ "to": "2026-11-28",
+ "ok": false,
+ "error": "RuntimeError: Could not download https://datafeed.dukascopy.com/datafeed/USATECHIDXUSD/2023/02/15/BID_candles_min_1.bi5"
+}
