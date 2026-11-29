@@ -6,8 +6,8 @@
  ],
  "first": "2025-01-02",
  "last": "2026-11-27",
- "days": 278,
- "updated": "2026-11-29T03:00:40+00:00",
+ "days": 421,
+ "updated": "2026-11-29T03:55:56+00:00",
  "symbol": "NQ",
  "tick": 0.25,
  "source": "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"

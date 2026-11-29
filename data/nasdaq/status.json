@@ -1,24 +1,29 @@
 {
- "ran": "2026-11-29T02:22:03+00:00",
- "from_year": 2023,
- "years_written": [
-  2026,
-  2025
- ],
+ "ran": "2026-11-29T03:17:11+00:00",
  "source": "dukascopy",
+ "filled": {
+  "2026": 43,
+  "2025": 127
+ },
+ "missing_at_start": 1042,
  "stopped_early": true,
  "ok": true,
- "days": 278,
- "seconds": 2316,
+ "seconds": 2326,
  "errors": {
-  "HTTP 503": 119,
-  "TimeoutError": 59,
-  "URLError": 104,
-  "skipped: time budget used up": 271
+  "HTTP 503": 137,
+  "TimeoutError": 82,
+  "URLError": 79,
+  "skipped: time budget used up": 79
+ },
+ "coverage": {
+  "2026": 234,
+  "2025": 187,
+  "2024": 0,
+  "2023": 0
  },
  "index": {
-  "first": "2024-01-02",
+  "first": "2025-01-02",
   "last": "2026-11-27",
-  "days": 366
+  "days": 421
  }
 }
