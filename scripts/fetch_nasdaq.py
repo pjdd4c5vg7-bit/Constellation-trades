@@ -39,7 +39,8 @@ BUDGET = 38 * 60          # seconds of downloading per run before saving what we
 T0 = time.time()
 ERRORS = {}
 FAILED = set()            # UTC days whose file couldn't be downloaded
-DATA_VERSION = 2          # bump to force a clean rebuild of every year
+DATA_VERSION = 2
+FUTURES_SOURCE = "MNQ (Micro Nasdaq) futures, 1-minute candles built into 5-minute bars; new days from Yahoo Finance NQ=F 5-minute candles"          # bump to force a clean rebuild of every year
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "nasdaq")
 NY, UK, UTC = ZoneInfo("America/New_York"), ZoneInfo("Europe/London"), dt.timezone.utc
 KEEP_FROM, KEEP_TO = 60, 16 * 60 + 15        # New York minutes kept as 5-minute bars
@@ -165,7 +166,7 @@ def build(start, end):
     return out
 
 
-def build_from_minutes(minutes):
+def build_from_minutes(minutes, min_rth=40):
     """Same session building as build(), from (New York datetime, o, h, l, c) quarter-point minutes."""
     sessions = {}
     for m in minutes:
@@ -184,7 +185,7 @@ def build_from_minutes(minutes):
             if KEEP_FROM <= mm < KEEP_TO:
                 s_ = mm // 5; b = bars.get(s_)
                 bars[s_] = [s_, m[1], m[2], m[3], m[4]] if b is None else [s_, b[1], max(b[2], m[2]), min(b[3], m[3]), m[4]]
-        if len(rth) < 40 or not bars:
+        if len(rth) < min_rth or not bars:
             prev_rth = rth or prev_rth
             continue
         k = [bars[x] for x in sorted(bars)]; base = k[0][1]; lv = [None] * 5
@@ -274,6 +275,21 @@ def main():
     first = dt.date.fromisoformat(a.start or "2023-01-01")
     source = "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
     status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "source": "dukascopy", "filled": {}}
+    old_idx = json.load(open(os.path.join(OUT, "index.json"))) if os.path.exists(os.path.join(OUT, "index.json")) else {}
+    if old_idx.get("kind") == "futures":
+        # History is real futures data: never mix in index prices. Add new sessions from Yahoo NQ=F only.
+        try:
+            last = old_idx["last"]; added = 0
+            for d in yahoo_days():
+                if d["d"] > last and d["d"] < today.isoformat():
+                    y = int(d["d"][:4]); days, closed = load_year(y); days[d["d"]] = d; save_year(y, days, closed); added += 1
+            idx = write_index(FUTURES_SOURCE); idx["kind"] = "futures"
+            json.dump(idx, open(os.path.join(OUT, "index.json"), "w"), indent=1)
+            status.update(ok=True, source="yahoo (futures mode)", added=added, index={k: idx[k] for k in ("first", "last", "days")})
+        except Exception as e:
+            status.update(ok=True, source="yahoo (futures mode)", added=0, yahoo_error=f"{type(e).__name__}: {e}")
+        json.dump(status, open(os.path.join(OUT, "status.json"), "w"), indent=1)
+        print(json.dumps(status)); return 0
     # Work list: the last 7 days (refresh), then every missing weekday, newest first.
     years = list(range(today.year, first.year - 1, -1))
     book = {y: load_year(y) for y in years}
