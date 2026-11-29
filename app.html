@@ -159,6 +159,14 @@ details.fold:not([open]) { gap: 0; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
 .lock { border: 1px dashed var(--accent); }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.shots:empty { display: none; }
+.shot { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 10; background: var(--surface-2); }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.shot button { position: absolute; top: 4px; right: 4px; padding: 2px 8px; font-size: 12px; border-radius: 999px; background: rgba(7,10,18,.8); }
+.shot.up::after { content: "Uploading…"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(7,10,18,.6); font-size: 12px; color: var(--fg); }
+.lightbox { position: fixed; inset: 0; background: rgba(3,5,10,.92); z-index: 60; display: grid; place-items: center; padding: 16px; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
 .acct-room { font: 500 clamp(30px, 7vw, 42px)/1.1 var(--mono); font-variant-numeric: tabular-nums; }
 .acct-meter { position: relative; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,107,107,.35), rgba(255,159,67,.25) 30%, rgba(127,176,255,.18) 60%, rgba(61,220,151,.35)); margin: 18px 0 20px; }
 .acct-meter .mk { position: absolute; top: -5px; width: 3px; height: 22px; border-radius: 2px; background: var(--fg); transform: translateX(-50%); }
@@ -409,6 +417,10 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
         <div class="field"><span class="label">Followed plan?</span><div class="seg" id="f-followed"><button type="button" data-f="yes">Yes</button><button type="button" data-f="no">No</button></div></div>
         <div class="field wide"><span class="label">Mistakes</span><div class="chipset" id="f-mistakes"></div></div>
         <label class="field wide"><span class="label">Notes and lesson</span><textarea id="f-note" placeholder="What happened, what you'd do differently"></textarea></label>
+        <div class="field wide"><span class="label">Chart screenshots</span>
+          <div class="shots" id="f-shots"></div>
+          <label class="drop" style="padding:12px"><input id="f-shot-file" type="file" accept="image/*" multiple><b style="font-size:14px">+ Add a screenshot</b><span>Your entry, stop and exit on the chart</span></label>
+        </div>
       </div>
       <datalist id="setups"></datalist>
       <div class="row" style="justify-content:space-between">
@@ -598,7 +610,9 @@ async function saveTrade(t, quiet) {
   } else if (!quiet) toast("Saved in this preview only");
 }
 async function removeTrade(id, quiet) {
+  const gone = trades.find(t => t.id === id);
   trades = trades.filter(t => t.id !== id); renderAll();
+  if (mode === "live" && gone?.shots?.length) sb.storage.from("charts").remove(gone.shots.filter(p => !p.startsWith("blob:"))).catch(() => {});
   if (mode === "live") { const { error } = await sb.from("trades").delete().eq("id", id); if (!quiet) toast(error ? "Couldn't delete. Try again." : "Trade deleted"); }
 }
 async function connect() {
@@ -934,7 +948,53 @@ function renderSizer() {
 }
 
 // ---------------- JOURNAL ----------------
-let editingId = null, fDir = "long", fFollowed = true, fMistakes = new Set();
+let editingId = null, fDir = "long", fFollowed = true, fMistakes = new Set(), fShots = [], fNewId = null;
+// ---- chart screenshots (private storage bucket "charts", folder per trader) ----
+const shotUrls = {};
+async function shotUrl(path) {
+  if (shotUrls[path]) return shotUrls[path];
+  if (mode !== "live" || path.startsWith("blob:")) return path;
+  const { data } = await sb.storage.from("charts").createSignedUrl(path, 3600);
+  return (shotUrls[path] = data?.signedUrl || "");
+}
+async function renderShots() {
+  const box = document.getElementById("f-shots"); box.innerHTML = "";
+  for (const path of fShots) {
+    const d = document.createElement("div"); d.className = "shot" + (path === "…" ? " up" : "");
+    d.innerHTML = `<img alt="Chart screenshot"><button type="button" aria-label="Remove screenshot">✕</button>`;
+    box.appendChild(d);
+    if (path === "…") { d.querySelector("button").remove(); continue; }
+    shotUrl(path).then(u => { d.querySelector("img").src = u; });
+    d.querySelector("img").addEventListener("click", async () => { const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img alt="Chart screenshot" src="${esc(await shotUrl(path))}">`; lb.addEventListener("click", () => lb.remove()); document.body.appendChild(lb); });
+    d.querySelector("button").addEventListener("click", () => { fShots = fShots.filter(x => x !== path); if (mode === "live" && !path.startsWith("blob:")) sb.storage.from("charts").remove([path]); renderShots(); });
+  }
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => b ? res(b) : rej(new Error("Couldn't read the image")), "image/jpeg", 0.84); URL.revokeObjectURL(img.src);
+    }; img.onerror = () => rej(new Error("Couldn't read the image")); img.src = URL.createObjectURL(file);
+  });
+}
+document.getElementById("f-shot-file").addEventListener("change", async e => {
+  const files = [...e.target.files]; e.target.value = "";
+  const tid = editingId || fNewId;
+  for (const file of files.slice(0, 6)) {
+    fShots.push("…"); renderShots();
+    try {
+      const blob = await shrink(file); let path;
+      if (mode === "live") {
+        path = `${userId}/${tid}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
+        const { error } = await sb.storage.from("charts").upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+      } else path = URL.createObjectURL(blob);
+      fShots[fShots.indexOf("…")] = path;
+    } catch (err) { fShots.splice(fShots.indexOf("…"), 1); toast("That screenshot didn't upload. Try again."); }
+    renderShots();
+  }
+});
 const fm = document.getElementById("f-mistakes");
 MISTAKES.forEach(m => {
   const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = m; b.setAttribute("aria-pressed", "false");
@@ -962,7 +1022,7 @@ function previewForm() {
   el.innerHTML = `<span class="${cls(c.pnl)}" style="font-family:var(--mono)">${smoney(c.pnl)} · ${fmtR(c.r)}</span> <span class="mut">· risk ${money(c.risk)}</span>`;
 }
 function resetForm() {
-  editingId = null; fDir = "long"; fFollowed = true; fMistakes = new Set();
+  editingId = null; fDir = "long"; fFollowed = true; fMistakes = new Set(); fShots = []; fNewId = "t-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); renderShots();
   const s = (id, v) => document.getElementById(id).value = v;
   fillAcctSelects(); s("f-acct", plan.liveAcct && acctById(plan.liveAcct) ? plan.liveAcct : "");
   s("f-date", today()); s("f-time", ""); s("f-inst", plan.inst || "MNQ"); s("f-qty", 1); s("f-entry", ""); s("f-stop", ""); s("f-target", ""); s("f-exit", ""); s("f-fees", 0); s("f-setup", ""); s("f-note", "");
@@ -974,7 +1034,7 @@ function resetForm() {
 function editTrade(id) {
   const t = trades.find(x => x.id === id); if (!t) return;
   location.hash = "#journal";
-  editingId = id; fDir = t.dir; fFollowed = t.followed !== false; fMistakes = new Set(t.mistakes || []);
+  editingId = id; fDir = t.dir; fFollowed = t.followed !== false; fMistakes = new Set(t.mistakes || []); fShots = [...(t.shots || [])]; renderShots();
   const s = (k, v) => document.getElementById(k).value = v ?? "";
   fillAcctSelects(); s("f-acct", t.acct || "");
   s("f-date", t.date); s("f-time", t.time); s("f-inst", t.inst); s("f-qty", t.qty); s("f-entry", t.entry); s("f-stop", t.stop); s("f-target", t.target); s("f-exit", t.exit); s("f-fees", t.fees); s("f-setup", t.setup); s("f-note", t.note);
@@ -994,7 +1054,9 @@ document.getElementById("f-save").addEventListener("click", () => {
   if (!t.date || t.entry == null || t.exit == null) { toast("Add a date, entry and exit first"); return; }
   if (t.entry === t.stop) { toast("Stop can't equal entry"); return; }
   const prev = editingId ? trades.find(x => x.id === editingId) : null;
-  t.id = editingId || "t-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (fShots.includes("…")) { toast("Wait for the screenshot to finish uploading"); return; }
+  t.id = editingId || fNewId || "t-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (fShots.length) t.shots = [...fShots]; else delete t.shots;
   t.created = prev?.created ?? Date.now();
   if (prev?.example) t.example = true;
   if (prev?.csvPnl != null && prev.entry === t.entry && prev.exit === t.exit && prev.qty === t.qty) t.csvPnl = prev.csvPnl;
@@ -1043,7 +1105,7 @@ function renderJournal() {
     const c = calc(t), tr = document.createElement("tr"); tr.className = "trow"; tr.tabIndex = 0;
     tr.innerHTML = `<td style="white-space:nowrap">${esc(fmtDay(t.date))}<div class="mut num" style="font-size:12px">${esc(t.time || "")}</div></td>
       <td>${esc(t.dir === "short" ? "Short" : "Long")} ${esc(t.inst)} ×${t.qty} <span class="mut num">${t.entry} → ${t.exit}</span><div class="sm-only mut" style="font-size:12px">${esc(t.setup)}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.acct && acctById(t.acct) ? `<span class="tag">${esc(acctById(t.acct).name)}</span>` : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Needs review</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.acct && acctById(t.acct) ? `<span class="tag">${esc(acctById(t.acct).name)}</span>` : ""}${t.shots?.length ? `<span class="tag">${t.shots.length} chart${t.shots.length > 1 ? "s" : ""}</span>` : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Needs review</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
       <td class="hide-sm">${esc(t.setup)}</td><td class="num ${cls(c.pnl)}">${smoney(c.pnl)}<div class="sm-only mut" style="font-size:12px">${fmtR(c.r)}</div></td><td class="num hide-sm ${cls(c.pnl)}">${fmtR(c.r)}</td>`;
     tr.addEventListener("click", () => editTrade(t.id));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") editTrade(t.id); });
