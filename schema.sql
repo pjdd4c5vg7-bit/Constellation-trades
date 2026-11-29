@@ -73,3 +73,17 @@ create policy "Own strategies: read" on public.strategies for select to authenti
 create policy "Own strategies: insert" on public.strategies for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "Own strategies: update" on public.strategies for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Own strategies: delete" on public.strategies for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Chart screenshots on trades: private bucket, each trader can only touch their own folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('charts', 'charts', false, 3145728, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+drop policy if exists "Charts: read own" on storage.objects;
+drop policy if exists "Charts: upload own" on storage.objects;
+drop policy if exists "Charts: delete own" on storage.objects;
+create policy "Charts: read own" on storage.objects for select to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Charts: upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Charts: delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid())::text);
