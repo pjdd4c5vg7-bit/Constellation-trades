@@ -4,10 +4,7 @@ name: Nasdaq data
 on:
   push:
     branches: [main]
-    paths: ["scripts/fetch_nasdaq.py", ".github/workflows/nasdaq-data.yml", "data/nasdaq/rebuild"]
-  schedule:
-    - cron: "23 6 * * 2-6"     # daily refresh after each session
-    - cron: "41 */2 * * *"     # fill missing history; exits quickly once complete
+    paths: ["data/nasdaq/rebuild"]
   workflow_dispatch:
     inputs:
       start:
