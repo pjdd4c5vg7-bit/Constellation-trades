@@ -8,7 +8,7 @@ A trading journal for prop-firm futures traders: plan the session, log every tra
 |---|---|
 | `index.html` | The landing page: sign-up, demo, quick pass simulator, pricing, FAQ |
 | `lab.html`, `lab-engine.js` | Strategy Lab: build rules, backtest them on 5-minute Nasdaq history |
-| `supabase/functions/backtest/` | Runs Lab tests on the server. The licensed MNQ history (`mnq.json`, built with `scripts/import_mnq_csv.py`) lives in the private `market-data` storage bucket and is never sent to browsers. Keep `lab-engine.js` here in sync with the root copy. |
+| `supabase/functions/backtest/` | Runs Lab tests, the optimiser (Pro only sees the rules; status `active`, `trialing` or `comp` in `subscriptions`) and the Shadow trader on the server. The licensed MNQ history (`mnq.json`, built with `scripts/import_mnq_csv.py`) lives in the private `market-data` storage bucket and is never sent to browsers. Keep `lab-engine.js` here in sync with the root copy. |
 | `supabase/functions/strategy-parse/` | Reads a trader's own description of a strategy with Claude and turns it into Lab rules. Needs the `ANTHROPIC_API_KEY` secret (Supabase → Edge Functions → Secrets). Capped at 40 a day per user (`lab_usage` table). |
 | `learn.html` | Free lessons: expectancy, prop evaluation simulator, losing streaks, sizing |
 | `privacy.html`, `terms.html` | Privacy policy and terms of use (set `CONTACT_EMAIL` in `config.js`) |

@@ -62,3 +62,20 @@ console.log(fails ? `${fails} FAILED` : "ALL PASS");
   ok(r2.trades.length === 1 && r2.trades[0].t === 580, "overnight levels only used from 09:30 NY (no lookahead)");
 }
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
+// 11) Optimiser: longs win and shorts lose every day, so it should find "longs only", and it must hold on the unseen third.
+{
+  const ds = [];
+  for (let i = 0; i < 90; i++) {
+    const dt = new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10);
+    ds.push(i % 2 ? day(dt, [[575,99,104,99,103],[580,103,105,101,104],[585,104,115,103,114]], { pdh: 100, pdl: 50 })
+                  : day(dt, [[575,101,101,96,97],[580,97,99,96,96],[585,96,108,95,107]], { pdl: 100, pdh: 150 }));
+  }
+  const o = E.optimise(ds, { ...base, setup: "retest", levels: ["pdh", "pdl"], dir: "both", maxTrades: 1, targetR: 2 }, { budgetMs: 5000 });
+  ok(o.improved && o.cfg.dir === "long" && o.best.test.expR > o.base.test.expR, `optimiser finds longs only (dir ${o.cfg.dir}, test ${o.base.test.expR.toFixed(2)} -> ${o.best.test.expR.toFixed(2)})`);
+  ok(o.split.test[0] > o.split.train[1], "optimiser checks on later, unseen days");
+  // Nothing to gain: every trade identical -> no change claimed.
+  const flat = ds.filter((_, i) => i % 2);
+  const o2 = E.optimise(flat, { ...base, setup: "retest", levels: ["pdh"], dir: "long", maxTrades: 1, targetR: 2 }, { budgetMs: 5000 });
+  ok(o2.best.test.expR >= o2.base.test.expR - 1e-9, "optimiser never reports a worse version as better");
+}
+console.log(fails ? `${fails} FAILED` : "ALL PASS");
