@@ -94,3 +94,13 @@ create policy "Charts: delete own" on storage.objects for delete to authenticate
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('market-data', 'market-data', false, 20971520, array['application/json'])
 on conflict (id) do nothing;
+
+-- Daily count of strategy descriptions read by Claude (strategy-parse function), to cap API spend.
+-- RLS on with no policies: only the function (service role) touches it.
+create table if not exists public.lab_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  n integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.lab_usage enable row level security;

@@ -73,6 +73,10 @@ button:disabled { opacity: .5; cursor: default; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .plain { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #dbe2f1; line-height: 1.55; }
 .plain b { color: var(--accent); font-weight: 600; }
+.ai-out { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.55; color: #dbe2f1; display: flex; flex-direction: column; gap: 8px; }
+.ai-out .tag { align-self: flex-start; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.ai-out .tag.exact { color: var(--win); border-color: currentColor; } .ai-out .tag.rough { color: var(--accent); border-color: currentColor; }
+.ai-out ul { margin: 0; padding-left: 18px; color: #c4cce0; } .ai-out .label { margin-top: 2px; }
 .results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 #r-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -130,7 +134,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div>
     <div class="eyebrow">Strategy Lab · Nasdaq</div>
     <h1>Test your strategy before you risk money on it.</h1>
-    <p>Describe your rules below. They're run candle by candle over five years of real 5-minute Nasdaq futures data, and you get the win rate, expectancy, drawdown and losing streaks your rules would actually have produced.</p>
+    <p>Describe your strategy in your own words, or build it rule by rule. It's run candle by candle over five years of real 5-minute Nasdaq futures data, and you get the win rate, expectancy, drawdown and losing streaks it would actually have produced.</p>
   </div>
   <span class="databadge" id="databadge">Loading price history…</span>
 </div>
@@ -139,7 +143,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <aside class="builder">
     <div class="panel">
       <div class="sec">
-        <h3>Start from</h3>
+        <h3>Describe it in your own words</h3>
+        <textarea id="ai-text" maxlength="2500" placeholder="e.g. I trade the New York open on MNQ. After 9:45 I wait for price to break yesterday's high or low, then come back and retest it. Stop just past the retest candle, target 2R. Max 2 trades and I'm done after a loss."></textarea>
+        <div class="row"><button type="button" class="primary" id="ai-go" style="flex:1">Turn this into rules</button></div>
+        <div class="ai-out" id="ai-out" hidden aria-live="polite"></div>
+      </div>
+      <div class="sec">
+        <h3>Or start from a common setup</h3>
         <div class="chipset" id="presets"></div>
         <div class="saved" id="saved" hidden></div>
       </div>
@@ -535,6 +545,36 @@ function fromHash() {
   try { cfg = Object.assign({}, BASE, JSON.parse(decodeURIComponent(escape(atob(m[1]))))); preset = null; return true; } catch (e) { return false; }
 }
 
+
+// ---------- describe in your own words (Claude reads it on our server) ----------
+const PARSE = (window.SUPABASE_URL || "") + "/functions/v1/strategy-parse";
+async function readStrategy() {
+  const text = $("ai-text").value.trim();
+  if (text.length < 20) { toast("Write a bit more: what you trade off, when you enter, your stop and target"); $("ai-text").focus(); return; }
+  try { sessionStorage.setItem("ct-lab-ai", text); } catch (e) {}
+  if (!userId) { try { sessionStorage.setItem("ct-lab-ai-go", "1"); } catch (e) {} return signWall(); }
+  const btn = $("ai-go"), out = $("ai-out"); btn.disabled = true; btn.textContent = "Reading your strategy…";
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(PARSE, { method: "POST", headers: { "content-type": "application/json", apikey: window.SUPABASE_ANON_KEY || "", authorization: "Bearer " + (data.session?.access_token || "") }, body: JSON.stringify({ text }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { userId = null; return signWall(); }
+    if (!r.ok) { out.hidden = false; out.innerHTML = `<span>${esc(j.error === "not_configured" ? "Describing strategies in your own words is switching on shortly. For now, set the rules below." : j.error || "Couldn't read that. Try again.")}</span>`; return; }
+    cfg = Object.assign({}, BASE, { inst: cfg.inst, sizing: cfg.sizing, contracts: cfg.contracts, risk: cfg.risk, commission: cfg.commission, slipTicks: cfg.slipTicks, period: cfg.period }, j.cfg, { notes: text });
+    delete cfg._id; preset = null; fillForm();
+    const fit = { exact: "Fully testable", close: "Close match", rough: "Rough match" }[j.fit] || "Close match";
+    const list = (title, a) => a && a.length ? `<span class="label">${title}</span><ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    out.hidden = false;
+    out.innerHTML = `<span class="tag ${esc(j.fit)}">${fit}</span><span><b>Here's what will be tested.</b> ${esc(j.understood)}</span>${list("Can't be tested here", j.untestable)}${list("Filled in for you", j.assumptions)}<span class="mut" style="font-size:13px">Not quite right? Change any rule below and the test reruns.</span>`;
+    try { sessionStorage.removeItem("ct-lab-ai"); } catch (e) {}
+    await runTest();
+    if (matchMedia("(max-width: 979px)").matches && last) $("r-verdict").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { toast("Couldn't reach the server. Check your connection."); }
+  finally { btn.disabled = false; btn.textContent = "Turn this into rules"; }
+}
+$("ai-go").addEventListener("click", readStrategy);
+try { const t = sessionStorage.getItem("ct-lab-ai"); if (t) $("ai-text").value = t; } catch (e) {}
+
 // ---------- access (Pro; open during the beta) ----------
 let locked = false;
 (async function init() {
@@ -552,7 +592,8 @@ let locked = false;
     } catch (e) {}
   }
   if (locked) { $("lockwall").hidden = false; $("r-empty").hidden = true; $("run").disabled = true; return; }
-  if (shared) runTest();
+  let aiGo = false; try { aiGo = !!sessionStorage.getItem("ct-lab-ai-go"); sessionStorage.removeItem("ct-lab-ai-go"); } catch (e) {}
+  if (userId && aiGo) readStrategy(); else if (shared) runTest();
 })();
 </script>
 </body>
