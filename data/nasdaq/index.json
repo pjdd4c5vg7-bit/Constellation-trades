@@ -1,0 +1,16 @@
+{
+ "v": 2,
+ "years": [
+  2023,
+  2024,
+  2025,
+  2026
+ ],
+ "first": "2023-01-03",
+ "last": "2026-11-27",
+ "days": 664,
+ "updated": "2026-11-29T09:51:35+00:00",
+ "symbol": "NQ",
+ "tick": 0.25,
+ "source": "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
+}
