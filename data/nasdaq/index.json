@@ -1,16 +1,19 @@
 {
  "v": 2,
  "years": [
+  2021,
+  2022,
   2023,
   2024,
   2025,
   2026
  ],
- "first": "2023-01-03",
+ "first": "2021-11-29",
  "last": "2026-11-27",
- "days": 664,
- "updated": "2026-11-29T09:51:35+00:00",
+ "days": 1290,
+ "updated": "2026-11-29T09:51:47+00:00",
  "symbol": "NQ",
  "tick": 0.25,
- "source": "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
+ "source": "MNQ (Micro Nasdaq) futures, 1-minute candles built into 5-minute bars; new days from Yahoo Finance NQ=F 5-minute candles",
+ "kind": "futures"
 }

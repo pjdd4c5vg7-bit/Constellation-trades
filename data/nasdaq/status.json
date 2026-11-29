@@ -1,29 +1,12 @@
 {
- "ran": "2026-11-29T09:30:26+00:00",
- "source": "dukascopy",
- "filled": {
-  "2026": 5,
-  "2025": 2,
-  "2024": 9,
-  "2023": 27
- },
- "missing_at_start": 27,
+ "ran": "2026-11-29T09:51:46+00:00",
+ "source": "yahoo (futures mode)",
+ "filled": {},
  "ok": true,
- "seconds": 1270,
- "errors": {
-  "HTTP 503": 96,
-  "TimeoutError": 35,
-  "URLError": 43
- },
- "coverage": {
-  "2026": 235,
-  "2025": 204,
-  "2024": 39,
-  "2023": 186
- },
+ "added": 1,
  "index": {
-  "first": "2023-01-03",
+  "first": "2021-11-29",
   "last": "2026-11-27",
-  "days": 664
+  "days": 1290
  }
 }
