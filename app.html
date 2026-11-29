@@ -159,6 +159,15 @@ details.fold:not([open]) { gap: 0; }
 .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .drop:focus-within { outline: 2px solid var(--info); outline-offset: 2px; }
 .lock { border: 1px dashed var(--accent); }
+.acct-room { font: 500 clamp(30px, 7vw, 42px)/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.acct-meter { position: relative; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,107,107,.35), rgba(255,159,67,.25) 30%, rgba(127,176,255,.18) 60%, rgba(61,220,151,.35)); margin: 18px 0 20px; }
+.acct-meter .mk { position: absolute; top: -5px; width: 3px; height: 22px; border-radius: 2px; background: var(--fg); transform: translateX(-50%); }
+.acct-meter .mk.start { background: var(--faint); width: 2px; }
+.acct-meter .lb { position: absolute; top: 20px; font: 500 10px var(--mono); color: var(--muted); transform: translateX(-50%); white-space: nowrap; }
+.acct-meter .lb.l { left: 0; transform: none; } .acct-meter .lb.r { right: 0; left: auto; transform: none; }
+.acct-meter .lb.top { top: -18px; color: var(--fg); }
+.st-chip { font: 600 11px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.st-chip.funded { color: var(--win); border-color: rgba(61,220,151,.45); } .st-chip.eval { color: var(--info); border-color: rgba(127,176,255,.45); } .st-chip.bad { color: var(--loss); border-color: rgba(255,107,107,.45); }
 body.live-mode > header, body.live-mode > footer { display: none; }
 body.live-mode main { padding-top: 12px; }
 .live { max-width: 640px; margin: 0 auto; width: 100%; }
@@ -243,7 +252,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       <div class="row"><div class="mode" id="mode"><i></i><span>Connecting…</span></div><button type="button" class="primary" id="upgrade" hidden style="padding:6px 12px">Go Pro</button><a class="mode" id="billing" hidden href="#" target="_blank" rel="noopener" style="text-decoration:none">Billing</a><button type="button" class="primary" id="hdr-signup" hidden style="padding:6px 12px">Create free account</button><button type="button" class="ghost" id="signout" hidden style="padding:6px 12px">Sign out</button></div>
     </div>
     <nav aria-label="Views">
-      <a href="#today">Today</a><a href="#live">Live</a><a href="#journal">Journal</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="lab.html">Lab</a><a href="learn.html">Learn</a>
+      <a href="#today">Today</a><a href="#live">Live</a><a href="#journal">Journal</a><a href="#accounts">Accounts</a><a href="#stats">Stats</a><a href="#audit">Audit</a><a href="#sky">Sky</a><a href="lab.html">Lab</a><a href="learn.html">Learn</a>
     </nav>
   </div>
 </header>
@@ -324,6 +333,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
   <!-- LIVE -->
   <section data-view="live" class="live" aria-label="Live session" hidden>
     <div class="livebar"><a href="#today">← Back to journal</a><span class="clock" id="lv-clock"></span><button type="button" class="chip" id="lv-wake" aria-pressed="false">Keep screen on</button></div>
+    <div class="chipset" id="lv-accts" role="group" aria-label="Account you're trading"></div>
     <div class="lv-status" id="lv-status" role="status" aria-live="polite"></div>
     <div class="lv-meters" id="lv-meters"></div>
     <div class="panel" id="lv-rules" hidden>
@@ -374,6 +384,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       </details>
       <label class="drop" id="drop"><input id="csv-file" type="file" accept=".csv,text/csv" multiple><b>Choose your file</b><span>or drop it here · you can add several</span></label>
       <div id="csv-result" hidden style="display:flex;flex-direction:column;gap:10px">
+        <label class="field" id="imp-acct-wrap" style="max-width:320px"><span class="label">Add these trades to account</span><select id="imp-acct"></select></label>
         <div class="row" style="justify-content:space-between"><span class="verdict-line" id="csv-preview"></span><button type="button" class="primary" id="csv-go">Import</button></div>
         <details id="csv-map"><summary class="note" style="cursor:pointer">Something look wrong? Match the columns yourself</summary>
           <div class="note" id="csv-info" style="margin:8px 0"></div><div class="fields" id="csv-fields"></div></details>
@@ -394,6 +405,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
         <label class="field"><span class="label">Exit</span><input id="f-exit" type="number" step="0.25" inputmode="decimal"></label>
         <label class="field"><span class="label">Fees $</span><input id="f-fees" type="number" min="0" step="0.01" value="0" inputmode="decimal"></label>
         <label class="field"><span class="label">Setup</span><input id="f-setup" type="text" list="setups" placeholder="Break and retest"></label>
+        <label class="field" id="f-acct-wrap"><span class="label">Account</span><select id="f-acct"></select></label>
         <div class="field"><span class="label">Followed plan?</span><div class="seg" id="f-followed"><button type="button" data-f="yes">Yes</button><button type="button" data-f="no">No</button></div></div>
         <div class="field wide"><span class="label">Mistakes</span><div class="chipset" id="f-mistakes"></div></div>
         <label class="field wide"><span class="label">Notes and lesson</span><textarea id="f-note" placeholder="What happened, what you'd do differently"></textarea></label>
@@ -413,6 +425,17 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
   <!-- STATS -->
   <section data-view="stats" aria-label="Stats" hidden>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="sc-open">Share a results card</button></div>
+    <div class="panel" id="sc-panel" hidden>
+      <div class="row" style="justify-content:space-between"><h2>Share a results card</h2><button type="button" class="ghost" id="sc-close" style="padding:4px 10px">Close</button></div>
+      <div class="row">
+        <div class="seg" id="sc-period" role="group" aria-label="Period"><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="month" aria-pressed="true">This month</button><button type="button" data-v="all" aria-pressed="false">All time</button></div>
+        <label class="row" style="gap:6px;font-size:14px;color:var(--muted)"><input type="checkbox" id="sc-r" style="width:18px;height:18px;accent-color:var(--accent)"> Show R instead of dollars</label>
+      </div>
+      <canvas id="sc-canvas" width="1080" height="1350" style="width:100%;max-width:420px;align-self:center;border-radius:14px;border:1px solid var(--line)" aria-label="Preview of your results card"></canvas>
+      <div class="row" style="justify-content:center"><button type="button" class="primary" id="sc-share">Share</button><button type="button" id="sc-dl">Download image</button></div>
+      <div class="note" style="text-align:center">Made for Instagram, TikTok and Discord. Example trades are left out.</div>
+    </div>
     <div class="kpis" id="kpis"></div>
     <div class="note" id="sample-note"></div>
     <div class="panel"><h2>Equity curve</h2><p>Cumulative P&amp;L, trade by trade.</p><canvas class="chart" id="equity"></canvas></div>
@@ -449,6 +472,31 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       </div>
       <div class="panel"><div class="row" style="justify-content:space-between"><h2>Flagged trades</h2><span class="note" id="audit-count"></span></div><div id="audit-list"></div></div>
     </div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section data-view="accounts" aria-label="Prop accounts" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div><h2 style="font:700 22px var(--display);margin:0">Prop accounts</h2><p class="note" style="margin:2px 0 0">How much room each account has before it blows, and your odds of passing from here.</p></div>
+      <button type="button" class="primary" id="ac-add">+ Add account</button>
+    </div>
+    <div class="panel" id="ac-form" hidden>
+      <h2 id="ac-title">Add an account</h2>
+      <div class="chipset" id="ac-presets"></div>
+      <div class="fields">
+        <label class="field"><span class="label">Name</span><input id="ac-name" type="text" maxlength="40" placeholder="e.g. Lucid 25K #1"></label>
+        <label class="field"><span class="label">Status</span><select id="ac-status"><option value="eval">Evaluation</option><option value="funded">Funded</option><option value="passed">Passed</option><option value="closed">Failed or closed</option></select></label>
+        <label class="field"><span class="label">Profit target $</span><input id="ac-target" type="number" min="0" step="50" inputmode="decimal"></label>
+        <label class="field"><span class="label">Max drawdown $</span><input id="ac-mdd" type="number" min="100" step="50" inputmode="decimal"></label>
+        <label class="field"><span class="label">Drawdown type</span><select id="ac-dd"><option value="eod">Trails end of day</option><option value="intraday">Trails intraday</option><option value="static">Static</option></select></label>
+        <label class="field"><span class="label">Daily loss limit $</span><input id="ac-dll" type="number" min="0" step="50" inputmode="decimal" placeholder="none"></label>
+        <label class="field"><span class="label">Starting balance shown as</span><input id="ac-size" type="number" min="0" step="1000" inputmode="decimal" placeholder="e.g. 50000"></label>
+        <label class="field"><span class="label">Started</span><input id="ac-start" type="date"></label>
+      </div>
+      <div class="note">Check your firm's current rules: targets and drawdowns differ between firms and change over time. Trades count towards an account when they're tagged to it, from the live screen, an import or the trade form.</div>
+      <div class="row" style="justify-content:space-between"><button type="button" class="danger" id="ac-del" hidden>Delete account</button><div class="row"><button type="button" class="ghost" id="ac-cancel">Cancel</button><button type="button" class="primary" id="ac-save">Save account</button></div></div>
+    </div>
+    <div id="ac-list" style="display:flex;flex-direction:column;gap:14px"></div>
   </section>
 
   <!-- SKY -->
@@ -532,7 +580,7 @@ let userId = null;
 let planTimer = null;
 function queuePlanSave() {
   plan.planSet = true;
-  renderToday(); renderLive();
+  renderToday(); renderLive(); renderAccounts();
   if (mode !== "live") return;
   clearTimeout(planTimer);
   planTimer = setTimeout(async () => {
@@ -718,7 +766,7 @@ function toast(msg) {
 }
 
 // ---------------- routing ----------------
-const VIEWS = ["today", "live", "journal", "stats", "audit", "sky"];
+const VIEWS = ["today", "live", "journal", "accounts", "stats", "audit", "sky"];
 const curView = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "today";
@@ -916,6 +964,7 @@ function previewForm() {
 function resetForm() {
   editingId = null; fDir = "long"; fFollowed = true; fMistakes = new Set();
   const s = (id, v) => document.getElementById(id).value = v;
+  fillAcctSelects(); s("f-acct", plan.liveAcct && acctById(plan.liveAcct) ? plan.liveAcct : "");
   s("f-date", today()); s("f-time", ""); s("f-inst", plan.inst || "MNQ"); s("f-qty", 1); s("f-entry", ""); s("f-stop", ""); s("f-target", ""); s("f-exit", ""); s("f-fees", 0); s("f-setup", ""); s("f-note", "");
   document.getElementById("form-title").textContent = "Log a trade";
   document.getElementById("f-delete").hidden = true;
@@ -927,6 +976,7 @@ function editTrade(id) {
   location.hash = "#journal";
   editingId = id; fDir = t.dir; fFollowed = t.followed !== false; fMistakes = new Set(t.mistakes || []);
   const s = (k, v) => document.getElementById(k).value = v ?? "";
+  fillAcctSelects(); s("f-acct", t.acct || "");
   s("f-date", t.date); s("f-time", t.time); s("f-inst", t.inst); s("f-qty", t.qty); s("f-entry", t.entry); s("f-stop", t.stop); s("f-target", t.target); s("f-exit", t.exit); s("f-fees", t.fees); s("f-setup", t.setup); s("f-note", t.note);
   document.getElementById("form-title").textContent = t.example ? "Edit example trade" : "Edit trade";
   document.getElementById("f-delete").hidden = false;
@@ -949,6 +999,8 @@ document.getElementById("f-save").addEventListener("click", () => {
   if (prev?.example) t.example = true;
   if (prev?.csvPnl != null && prev.entry === t.entry && prev.exit === t.exit && prev.qty === t.qty) t.csvPnl = prev.csvPnl;
   if (prev?.source) t.source = prev.source;
+  for (const k of ["key", "live", "loggedAt", "override", "lockKey"]) if (prev && prev[k] != null) t[k] = prev[k];
+  const acct = document.getElementById("f-acct").value; if (acct) t.acct = acct; else delete t.acct;
   t.planSnap = prev?.planSnap || (t.date === today() ? snapPlan() : undefined);
   if (!t.planSnap) delete t.planSnap;
   saveTrade(t); resetForm();
@@ -991,7 +1043,7 @@ function renderJournal() {
     const c = calc(t), tr = document.createElement("tr"); tr.className = "trow"; tr.tabIndex = 0;
     tr.innerHTML = `<td style="white-space:nowrap">${esc(fmtDay(t.date))}<div class="mut num" style="font-size:12px">${esc(t.time || "")}</div></td>
       <td>${esc(t.dir === "short" ? "Short" : "Long")} ${esc(t.inst)} ×${t.qty} <span class="mut num">${t.entry} → ${t.exit}</span><div class="sm-only mut" style="font-size:12px">${esc(t.setup)}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Needs review</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${t.example ? '<span class="tag ex">Example</span>' : ""}${t.acct && acctById(t.acct) ? `<span class="tag">${esc(acctById(t.acct).name)}</span>` : ""}${t.followed === false ? '<span class="tag mis">Broke plan</span>' : t.followed == null ? '<span class="tag">Needs review</span>' : ""}${(t.mistakes || []).map(m => `<span class="tag mis">${esc(m)}</span>`).join("")}</div></td>
       <td class="hide-sm">${esc(t.setup)}</td><td class="num ${cls(c.pnl)}">${smoney(c.pnl)}<div class="sm-only mut" style="font-size:12px">${fmtR(c.r)}</div></td><td class="num hide-sm ${cls(c.pnl)}">${fmtR(c.r)}</td>`;
     tr.addEventListener("click", () => editTrade(t.id));
     tr.addEventListener("keydown", e => { if (e.key === "Enter") editTrade(t.id); });
@@ -1518,10 +1570,12 @@ function buildMapUI() {
   map.open = !!f.res.missing;
 }
 function freshTrades() {
+  const acct = document.getElementById("imp-acct").value, suffix = acct ? "|" + acct : "";
   const have = new Set(trades.map(t => t.key).filter(Boolean)), seen = new Set(), all = [];
-  files.forEach(f => f.res.out.forEach(t => { if (!have.has(t.key) && !seen.has(t.key)) { seen.add(t.key); all.push(t); } }));
+  files.forEach(f => f.res.out.forEach(t0 => { const k = t0.key.split("|").slice(0, 7).join("|") + suffix; if (!have.has(k) && !seen.has(k)) { seen.add(k); all.push({ ...t0, key: k, ...(acct ? { acct } : {}) }); } }));
   return all;
 }
+document.getElementById("imp-acct").addEventListener("change", () => { if (files.length) previewImport(); });
 function previewImport() {
   const el = document.getElementById("csv-preview"), btn = document.getElementById("csv-go");
   const bad = files.filter(f => f.res.missing), found = files.reduce((n, f) => n + f.res.out.length, 0);
@@ -1555,6 +1609,208 @@ document.getElementById("csv-go").addEventListener("click", async () => {
   document.getElementById("review").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+// ---------------- SHARE CARD ----------------
+// A 1080x1350 image of the week, month or all time, for social posts. Dollar amounts can be swapped for R.
+let scPeriod = "month";
+function scTrades() {
+  const real = trades.filter(t => !t.example), ts = (real.length ? real : trades).slice().sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  const now = new Date(), td = today();
+  if (scPeriod === "week") { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const from = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); return { ts: ts.filter(t => t.date >= from && t.date <= td), label: "Week of " + d.toLocaleDateString(undefined, { day: "numeric", month: "short" }), from }; }
+  if (scPeriod === "month") { const from = td.slice(0, 8) + "01"; return { ts: ts.filter(t => t.date >= from && t.date <= td), label: now.toLocaleDateString(undefined, { month: "long", year: "numeric" }), from }; }
+  return { ts, label: ts.length ? `${fmtDay(ts[0].date)} – ${fmtDay(ts[ts.length - 1].date)}` : "All time", from: ts[0]?.date };
+}
+function drawShareCard() {
+  const cv = document.getElementById("sc-canvas"), c = cv.getContext("2d"), W = 1080, H = 1350, useR = document.getElementById("sc-r").checked;
+  const { ts, label } = scTrades(), st = computeStats(ts), cs = ts.map(calc), rs = cs.filter(x => x.r != null);
+  const totR = rs.reduce((s, x) => s + x.r, 0), audit = auditTrades().filter(x => ts.includes(x.t)), clean = audit.length ? audit.filter(x => !x.f.length).length / audit.length : null;
+  const F = (w, px, fam) => `${w} ${px}px ${fam === "mono" ? "'IBM Plex Mono', ui-monospace, monospace" : fam === "display" ? "Syne, 'Trebuchet MS', sans-serif" : "'IBM Plex Sans', system-ui, sans-serif"}`;
+  const col = v => v > 0 ? "#3ddc97" : v < 0 ? "#ff6b6b" : "#8a94ab";
+  // background + stars
+  c.fillStyle = "#070a12"; c.fillRect(0, 0, W, H);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++) { const x = rnd() * W, y = rnd() * H, g = rnd() < 0.07; c.fillStyle = g ? "rgba(242,184,75,.8)" : "rgba(220,230,255,.35)"; c.beginPath(); c.arc(x, y, g ? 2.4 : rnd() * 1.6 + .4, 0, 7); c.fill(); }
+  // header
+  c.strokeStyle = "#4f5977"; c.lineWidth = 2; c.beginPath(); c.moveTo(84, 130); c.lineTo(112, 92); c.lineTo(134, 132); c.stroke();
+  [[84, 130, "#f2b84b", 9], [112, 92, "#7fb0ff", 7], [134, 132, "#3ddc97", 9]].forEach(([x, y, f, r]) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+  c.fillStyle = "#e6ebf6"; c.font = F(800, 44, "display"); c.textBaseline = "middle"; c.fillText("Constellation", 162, 114);
+  c.fillStyle = "#f2b84b"; c.font = F(500, 26, "mono"); c.textAlign = "right"; c.fillText(label.toUpperCase(), W - 80, 114); c.textAlign = "left";
+  // hero number
+  const hero = useR ? (rs.length ? (totR > 0 ? "+" : "") + totR.toFixed(1) + "R" : "–") : (st.n ? smoney(Math.round(st.net)) : "–");
+  c.fillStyle = col(useR ? totR : st.net); c.font = F(500, hero.length > 8 ? 150 : 180, "mono"); c.fillText(hero, 80, 330);
+  c.fillStyle = "#c4cce0"; c.font = F(400, 36, "body");
+  c.fillText(st.n ? `${st.n} trade${st.n > 1 ? "s" : ""} · ${Math.round(st.winRate * 100)}% win rate · ${Object.keys(dailyNetOf(ts)).length} days` : "No trades in this period yet", 84, 450);
+  // tiles
+  const tiles = [["WIN RATE", st.n ? Math.round(st.winRate * 100) + "%" : "–", "#e6ebf6"], ["AVG TRADE", rs.length ? fmtR(totR / rs.length) : useR ? "–" : smoney(Math.round(st.expectancy)), rs.length ? col(totR) : col(st.expectancy)], ["DISCIPLINE", clean == null ? "–" : Math.round(clean * 100) + "%", clean == null ? "#8a94ab" : clean >= .8 ? "#3ddc97" : clean >= .5 ? "#f2b84b" : "#ff6b6b"]];
+  tiles.forEach(([l, v, cc], i) => {
+    const x = 80 + i * 314, y = 520; c.fillStyle = "rgba(19,27,47,.92)"; c.strokeStyle = "#1f2943"; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(x, y, 290, 170, 22); c.fill(); c.stroke();
+    c.fillStyle = "#8a94ab"; c.font = F(500, 22, "mono"); c.fillText(l, x + 28, y + 46); c.fillStyle = cc; c.font = F(500, 58, "mono"); c.fillText(v, x + 28, y + 118);
+  });
+  // equity line
+  const pts = [0]; let eq = 0; cs.forEach(x => { eq += useR ? (x.r ?? 0) : x.pnl; pts.push(eq); });
+  const gx = 80, gy = 760, gw = 920, gh = 300, mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), sp = mx - mn || 1;
+  const X = i => gx + i / Math.max(1, pts.length - 1) * gw, Y = v => gy + (1 - (v - mn) / sp) * gh;
+  c.fillStyle = "rgba(19,27,47,.92)"; c.strokeStyle = "#1f2943"; c.beginPath(); c.roundRect(gx - 24, gy - 40, gw + 48, gh + 80, 22); c.fill(); c.stroke();
+  c.strokeStyle = "#4f5977"; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(gx, Y(0)); c.lineTo(gx + gw, Y(0)); c.stroke(); c.setLineDash([]);
+  if (pts.length > 1) {
+    const grad = c.createLinearGradient(0, gy, 0, gy + gh); grad.addColorStop(0, eq >= 0 ? "rgba(61,220,151,.35)" : "rgba(255,107,107,.35)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.lineTo(X(pts.length - 1), gy + gh); c.lineTo(gx, gy + gh); c.closePath(); c.fillStyle = grad; c.fill();
+    c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.strokeStyle = col(eq); c.lineWidth = 6; c.lineJoin = "round"; c.stroke();
+    c.fillStyle = col(eq); c.beginPath(); c.arc(X(pts.length - 1), Y(eq), 11, 0, 7); c.fill();
+  }
+  c.fillStyle = "#8a94ab"; c.font = F(500, 22, "mono"); c.fillText(useR ? "EQUITY IN R" : "EQUITY", gx, gy - 10);
+  // best day / best setup
+  if (ts.length) {
+    const dn = Object.entries(dailyNetOf(ts)).sort((x, y) => y[1] - x[1])[0], bySetup = {};
+    ts.forEach(t => { const k = t.setup && !["Imported", "No setup named"].includes(t.setup) ? t.setup : null; if (k) { const x = calc(t); bySetup[k] = (bySetup[k] || 0) + (useR ? (x.r ?? 0) : x.pnl); } });
+    const bs = Object.entries(bySetup).sort((x, y) => y[1] - x[1])[0];
+    c.font = F(500, 22, "mono"); c.fillStyle = "#8a94ab"; c.fillText("BEST DAY", 80, 1128); if (bs) c.fillText("BEST SETUP", 560, 1128);
+    c.font = F(600, 30, "body"); c.fillStyle = "#e6ebf6";
+    c.fillText(`${fmtDay(dn[0])}${useR ? "" : "  " + smoney(Math.round(dn[1]))}`, 80, 1168);
+    if (bs) { let name = bs[0]; while (c.measureText(name).width > 420 && name.length > 4) name = name.slice(0, -2); c.fillText(name + (name !== bs[0] ? "…" : ""), 560, 1168); }
+  }
+  // footer
+  c.fillStyle = "#e6ebf6"; c.font = F(600, 32, "body"); c.fillText("Journal · Trade audit · Strategy Lab", 80, 1236);
+  c.fillStyle = "#f2b84b"; c.font = F(500, 26, "mono"); c.fillText(location.host ? (location.host + location.pathname.replace(/[^/]*$/, "")).replace(/\/$/, "") : "constellation", 80, 1280);
+  c.fillStyle = "#4f5977"; c.font = F(400, 20, "body"); c.textAlign = "right"; c.fillText("Not financial advice", W - 80, 1280); c.textAlign = "left";
+}
+function dailyNetOf(ts) { const d = {}; ts.forEach(t => { d[t.date] = (d[t.date] || 0) + calc(t).pnl; }); return d; }
+document.getElementById("sc-open").addEventListener("click", async () => {
+  document.getElementById("sc-panel").hidden = false; try { await document.fonts.ready; } catch (e) {} drawShareCard();
+  document.getElementById("sc-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.getElementById("sc-close").addEventListener("click", () => { document.getElementById("sc-panel").hidden = true; });
+document.querySelectorAll("#sc-period button").forEach(b => b.addEventListener("click", () => { scPeriod = b.dataset.v; document.querySelectorAll("#sc-period button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); drawShareCard(); }));
+document.getElementById("sc-r").addEventListener("change", drawShareCard);
+function scBlob() { return new Promise(res => document.getElementById("sc-canvas").toBlob(res, "image/png")); }
+document.getElementById("sc-dl").addEventListener("click", async () => { const b = await scBlob(), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `constellation-${scPeriod}.png`; a.click(); });
+document.getElementById("sc-share").addEventListener("click", async () => {
+  const b = await scBlob(), file = new File([b], `constellation-${scPeriod}.png`, { type: "image/png" });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "My trading results", text: "Tracked with Constellation" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); toast("Image downloaded");
+});
+
+// ---------------- PROP ACCOUNTS ----------------
+// Each account: target, max drawdown (EOD / intraday / static), daily loss limit. Balance and the drawdown
+// floor are rebuilt from the trades tagged to it. Trailing floors stop at the starting balance.
+const AC_PRESETS = [
+  { label: "25K", size: 25000, target: 1500, mdd: 1500 },
+  { label: "50K", size: 50000, target: 3000, mdd: 2000 },
+  { label: "100K", size: 100000, target: 6000, mdd: 3000 },
+  { label: "150K", size: 150000, target: 9000, mdd: 4500 }
+];
+let acEditing = null;
+const accounts = () => (plan.accounts = plan.accounts || []);
+const acctById = id => accounts().find(a => a.id === id);
+const acctLive = a => a.status === "eval" || a.status === "funded";
+function fillAcctSelects() {
+  const opts = `<option value="">No account</option>` + accounts().filter(a => acctLive(a) || a.status === "passed").map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
+  ["f-acct", "imp-acct"].forEach(id => { const el = document.getElementById(id), v = el.value; el.innerHTML = opts; el.value = acctById(v) ? v : (id === "imp-acct" && plan.liveAcct && acctById(plan.liveAcct) ? plan.liveAcct : ""); });
+  document.getElementById("f-acct-wrap").hidden = document.getElementById("imp-acct-wrap").hidden = !accounts().length;
+}
+function acctState(a) {
+  const ts = sorted().filter(t => t.acct === a.id && !t.example), mdd = Number(a.mdd) || 0, target = Number(a.target) || 0;
+  let bal = 0, peak = 0, floor = -mdd, breached = false, minRoom = mdd;
+  const days = {}, td = today();
+  ts.forEach((t, i) => {
+    const p = calc(t).pnl; bal += p; days[t.date] = (days[t.date] || 0) + p;
+    if (a.dd === "intraday" && bal > peak) { peak = bal; floor = Math.min(peak - mdd, 0); }
+    if (bal <= floor) breached = true;
+    minRoom = Math.min(minRoom, bal - floor);
+    const next = ts[i + 1];
+    if (a.dd === "eod" && t.date < td && (!next || next.date !== t.date) && bal > peak) { peak = bal; floor = Math.min(peak - mdd, 0); }
+  });
+  const todayPnl = days[td] || 0, dll = Number(a.dll) || 0;
+  return { ts, bal, peak, floor, room: bal - floor, toTarget: target - bal, target, mdd, breached, minRoom, todayPnl, dll, dllHit: dll && todayPnl <= -dll, days: Object.keys(days).length, passed: a.status === "eval" && target && bal >= target };
+}
+function edgeFor(ts) {
+  const rs = ts.map(t => calc(t)).filter(c => c.r != null);
+  if (rs.length < 10) return null;
+  const w = rs.filter(c => c.pnl > 0), l = rs.filter(c => c.pnl <= 0), avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const avgW = avg(w.map(c => c.r)), avgL = Math.abs(avg(l.map(c => c.r))) || 1;
+  return { p: w.length / rs.length, rr: avgW / avgL || 1, risk: avg(rs.map(c => c.risk)), n: rs.length };
+}
+const oddsCache = {};
+function acctOdds(a, S) {
+  if (a.status !== "eval" || !S.target || S.breached || S.passed) return null;
+  const own = edgeFor(S.ts), all = edgeFor(trades.filter(t => !t.example)), e = own || all || { p: 0.45, rr: 2, risk: Number(plan.risk) || 50, n: 0, assumed: true };
+  const tpd = Math.max(1, Number(plan.max) || 2), key = [a.id, S.bal, S.peak, S.floor, e.p, e.rr, e.risk, tpd, a.dd, a.dll].join("|");
+  if (oddsCache[key]) return oddsCache[key];
+  let seed = 20261129; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const runs = 3000, fees = Number(plan.fees) || 0; let pass = 0, fail = 0;
+  for (let n = 0; n < runs; n++) {
+    let bal = S.bal, peak = S.peak, floor = S.floor, out = null;
+    for (let d = 0; d < 30 && !out; d++) {
+      let day = 0;
+      for (let k = 0; k < tpd; k++) {
+        const r = (rnd() < e.p ? e.rr * e.risk : -e.risk) - fees; bal += r; day += r;
+        if (a.dd === "intraday" && bal > peak) { peak = bal; floor = Math.min(peak - S.mdd, 0); }
+        if (bal <= floor) { out = "f"; break; } if (bal >= S.target) { out = "p"; break; }
+        if (S.dll && day <= -S.dll) break;
+      }
+      if (a.dd === "eod" && bal > peak) { peak = bal; floor = Math.min(peak - S.mdd, 0); }
+    }
+    if (out === "p") pass++; else if (out === "f") fail++;
+  }
+  return (oddsCache[key] = { pass: pass / runs, fail: fail / runs, e, own: !!own });
+}
+function renderAccounts() {
+  const list = document.getElementById("ac-list"); if (!list) return;
+  fillAcctSelects();
+  const acs = accounts();
+  if (!acs.length) { list.innerHTML = `<div class="empty"><strong>No accounts yet</strong><span>Add each evaluation or funded account with its target and drawdown. Tag trades to it and you'll always know how much room you have.</span></div>`; return; }
+  const order = [...acs].sort((x, y) => (acctLive(y) - acctLive(x)));
+  list.innerHTML = order.map(a => {
+    const S = acctState(a), odds = acctOdds(a, S), sz = Number(a.size) || 0;
+    const roomPct = S.mdd ? S.room / S.mdd : 1, roomCls = S.breached || S.room <= 0 ? "neg" : roomPct < 0.25 ? "neg" : roomPct < 0.5 ? "" : "pos";
+    const st = S.breached ? ["bad", "Breached"] : S.passed ? ["funded", "Target reached"] : { eval: ["eval", "Evaluation"], funded: ["funded", "Funded"], passed: ["funded", "Passed"], closed: ["bad", "Closed"] }[a.status] || ["", a.status];
+    const lo = S.floor, hi = S.target ? Math.max(S.target, S.bal) : Math.max(S.mdd, S.bal, 1), span = hi - lo || 1, pos = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
+    const bal$ = v => sz ? money(Math.round(sz + v)) : smoney(Math.round(v)), R0 = Math.round;
+    return `<div class="panel" data-acct="${esc(a.id)}">
+      <div class="row" style="justify-content:space-between"><div class="row"><h2>${esc(a.name)}</h2><span class="st-chip ${st[0]}">${st[1]}</span></div><button type="button" class="ghost" data-edit="${esc(a.id)}" style="padding:4px 10px">Edit</button></div>
+      ${acctLive(a) ? `<div><div class="label">Room before it blows</div><div class="acct-room ${roomCls}">${money(R0(Math.max(0, S.room)))}</div><div class="note">${a.dd === "static" ? "Static drawdown" : a.dd === "intraday" ? "Trails your highest balance" : "Trails your best end-of-day balance"}${a.dd !== "static" && S.floor >= 0 ? ", now locked at your starting balance" : ""}. ${Number(plan.risk) ? `That's ${Math.floor(Math.max(0, S.room) / Number(plan.risk))} full losses at your ${money(Number(plan.risk))} risk.` : ""}</div></div>
+      <div class="acct-meter"><span class="lb l">${bal$(S.floor)}</span>${S.target ? `<span class="lb r">${bal$(S.target)}</span>` : ""}<span class="mk start" style="left:${pos(0)}%"></span><span class="mk" style="left:${pos(S.bal)}%"></span><span class="lb top" style="left:${pos(S.bal)}%">${bal$(S.bal)}</span></div>` : ""}
+      <div class="kpis">
+        <div class="kpi"><span class="label">Balance</span><span class="v ${cls(S.bal)}">${smoney(R0(S.bal))}</span><span class="s">${S.ts.length} trade${S.ts.length === 1 ? "" : "s"} · ${S.days} day${S.days === 1 ? "" : "s"}</span></div>
+        ${S.target ? `<div class="kpi"><span class="label">To target</span><span class="v">${S.toTarget > 0 ? money(R0(S.toTarget)) : "Done"}</span><span class="s">target ${money(S.target)}</span></div>` : ""}
+        <div class="kpi"><span class="label">Today</span><span class="v ${cls(S.todayPnl)}">${smoney(R0(S.todayPnl))}</span><span class="s">${S.dll ? (S.dllHit ? '<span class="neg">daily limit hit</span>' : `limit ${money(-S.dll)}`) : "no daily limit"}</span></div>
+        ${odds ? `<div class="kpi"><span class="label">Odds of passing</span><span class="v ${odds.pass >= 0.5 ? "pos" : odds.pass < 0.25 ? "neg" : ""}">${Math.round(odds.pass * 100)}%</span><span class="s">from here, within 30 days · ${odds.e.assumed ? "using example numbers until you've logged 10 trades with stops" : `your ${odds.own ? "account's" : "journal's"} last ${odds.e.n} trades`}</span></div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+  list.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => openAcctForm(b.dataset.edit)));
+}
+function openAcctForm(id) {
+  const a = id ? acctById(id) : null; acEditing = id || null;
+  const f = document.getElementById("ac-form"); f.hidden = false; document.getElementById("ac-title").textContent = a ? "Edit account" : "Add an account";
+  const set = (k, v) => document.getElementById(k).value = v ?? "";
+  const p = AC_PRESETS[1];
+  set("ac-name", a ? a.name : ""); set("ac-status", a ? a.status : "eval"); set("ac-target", a ? a.target : p.target); set("ac-mdd", a ? a.mdd : p.mdd);
+  set("ac-dd", a ? a.dd : "eod"); set("ac-dll", a ? a.dll || "" : ""); set("ac-size", a ? a.size || "" : p.size); set("ac-start", a ? a.start || "" : today());
+  document.getElementById("ac-del").hidden = !a;
+  document.getElementById("ac-presets").innerHTML = a ? "" : `<span class="note" style="align-self:center">Typical sizes:</span>` + AC_PRESETS.map((x, i) => `<button type="button" class="chip" data-p="${i}">${x.label}</button>`).join("");
+  document.querySelectorAll("#ac-presets [data-p]").forEach(b => b.addEventListener("click", () => { const x = AC_PRESETS[+b.dataset.p]; set("ac-target", x.target); set("ac-mdd", x.mdd); set("ac-size", x.size); if (!document.getElementById("ac-name").value) set("ac-name", x.label + " evaluation"); }));
+  f.scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("ac-name").focus();
+}
+document.getElementById("ac-add").addEventListener("click", () => openAcctForm(null));
+document.getElementById("ac-cancel").addEventListener("click", () => { document.getElementById("ac-form").hidden = true; });
+document.getElementById("ac-save").addEventListener("click", () => {
+  const g = id => document.getElementById(id).value, n = id => Number(g(id)) || 0;
+  const name = g("ac-name").trim(); if (!name) return toast("Give the account a name");
+  if (!n("ac-mdd")) return toast("Add the max drawdown");
+  const a = { id: acEditing || "a-" + Date.now().toString(36), name, status: g("ac-status"), target: n("ac-target"), mdd: n("ac-mdd"), dd: g("ac-dd"), dll: n("ac-dll"), size: n("ac-size"), start: g("ac-start") };
+  const i = accounts().findIndex(x => x.id === a.id); if (i >= 0) accounts()[i] = a; else accounts().push(a);
+  if (!plan.liveAcct && acctLive(a)) plan.liveAcct = a.id;
+  document.getElementById("ac-form").hidden = true; queuePlanSave(); renderAccounts(); toast("Account saved");
+});
+document.getElementById("ac-del").addEventListener("click", function () {
+  if (!acEditing) return;
+  if (this.dataset.confirm !== acEditing) { this.dataset.confirm = acEditing; this.textContent = "Tap again to delete"; setTimeout(() => { this.dataset.confirm = ""; this.textContent = "Delete account"; }, 3000); return; }
+  plan.accounts = accounts().filter(a => a.id !== acEditing); if (plan.liveAcct === acEditing) delete plan.liveAcct;
+  this.dataset.confirm = ""; this.textContent = "Delete account";
+  document.getElementById("ac-form").hidden = true; queuePlanSave(); renderAccounts(); toast("Account deleted. Its trades stay in your journal.");
+});
+
 // ---------------- LIVE SESSION ----------------
 // A focused screen for during the session: shows whether you're allowed to trade right now,
 // enforces cooldown after a loss and locks out at your limits. Overriding needs a written reason,
@@ -1571,6 +1827,11 @@ function liveState() {
   const { start, end } = sessionTimes(), sm = toMin(start), em = toMin(end), valid = sm != null && em != null && sm < em;
   let lock = null;
   if (marketClosed()) lock = { key: "closed", title: "Markets are closed", sub: marketState() };
+  const A = plan.liveAcct ? acctById(plan.liveAcct) : null, AS = A && acctLive(A) ? acctState(A) : null, risk = Number(plan.risk) || 0;
+  if (lock) {}
+  else if (AS && AS.breached) lock = { key: "breach", title: "Account breached", sub: `${esc(A.name)} went through its drawdown. Don't trade it.` };
+  else if (AS && AS.dllHit) lock = { key: "acdll", title: "Account's daily limit hit", sub: `${esc(A.name)} is at ${smoney(AS.todayPnl)} today against a ${money(-AS.dll)} limit.` };
+  else if (AS && risk && AS.room <= risk + (Number(plan.fees) || 0)) lock = { key: "room", title: "One loss from blowing this account", sub: `${esc(A.name)} has ${money(Math.max(0, AS.room))} of room and you risk ${money(risk)} a trade. Size down or stop.` };
   else if (plan.verdict === "SIT OUT") lock = { key: "sitout", title: "Sit out today", sub: "Your plan says no trades today. Review and journal instead." };
   else if (dll && net <= -dll) lock = { key: "dll", title: "Daily stop hit", sub: `You're at ${smoney(net)} against a ${money(-dll)} stop. Close the platform.` };
   else if (max && n >= max) lock = { key: "max", title: "Max trades taken", sub: `${n} of ${max}. That's the day. Come back tomorrow.` };
@@ -1589,7 +1850,7 @@ function liveState() {
   else if (rulesLeft && !n) st = "rules";
   else if (max && n === max - 1) st = "last";
   else st = "go";
-  return { td, net, n, max, dll, cool, start, end, sm, em, valid, lock, coolLeft, unlocked, rulesLeft, st, sessionEnd: valid ? todayAt(end) : 0 };
+  return { A, AS, td, net, n, max, dll, cool, start, end, sm, em, valid, lock, coolLeft, unlocked, rulesLeft, st, sessionEnd: valid ? todayAt(end) : 0 };
 }
 function renderLive() {
   const el = document.getElementById("lv-status"); if (!el) return;
@@ -1618,6 +1879,7 @@ function renderLive() {
   document.getElementById("lv-meters").innerHTML = `
     <div class="lv-meter"><span class="label">Trades</span><span class="v">${S.n}${S.max ? ` / ${S.max}` : ""}</span><div class="dots">${dots}</div></div>
     <div class="lv-meter"><span class="label">P&amp;L today</span><span class="v ${cls_(S.net)}">${smoney(S.net)}</span><div class="bar"><i style="width:${lossPct}%;background:${lossPct >= 100 ? "var(--loss)" : lossPct >= 66 ? "var(--warn)" : "var(--loss)"};opacity:${lossPct ? 1 : 0}"></i></div><span class="note" style="font-size:11px">${S.dll ? `stop at ${money(-S.dll)}` : "no daily stop set"}</span></div>
+    ${S.AS ? `<div class="lv-meter"><span class="label">Room · ${esc(S.A.name)}</span><span class="v ${S.AS.room < (Number(plan.risk) || 0) * 2 ? "neg" : ""}">${money(Math.max(0, S.AS.room))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(100, S.AS.room / (S.AS.mdd || 1) * 100))}%;background:var(--win)"></i></div></div>` : ""}
     <div class="lv-meter"><span class="label">Session</span><span class="v" style="font-size:15px">${esc(S.start || "--:--")}–${esc(S.end || "--:--")}</span><div class="bar"><i style="width:${sessPct}%;background:var(--info)"></i></div></div>`;
   // checklist
   const rb = document.getElementById("lv-rules"); rb.hidden = S.st !== "rules";
@@ -1641,7 +1903,15 @@ function renderLive() {
   if (curView() !== "live") document.title = baseTitle;
   if (lvPrevMode && lvPrevMode !== S.st && (S.st === "stop" || S.st === "cool") && curView() === "live") alertBeep(S.st === "stop" ? 2 : 1);
   lvPrevMode = S.st;
-  renderLiveList(S); previewLive();
+  renderLiveList(S); previewLive(); renderLiveAccts();
+}
+function renderLiveAccts() {
+  const box = document.getElementById("lv-accts"), live = accounts().filter(acctLive);
+  const sig = live.map(a => a.id + a.name).join("|") + "#" + (plan.liveAcct || "");
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.hidden = !live.length;
+  box.innerHTML = `<span class="label" style="align-self:center">Trading on</span>` + [{ id: "", name: "No account" }, ...live].map(a => `<button type="button" class="chip pick" data-a="${esc(a.id)}" aria-pressed="${(plan.liveAcct || "") === a.id}">${esc(a.name)}</button>`).join("");
+  box.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { if (b.dataset.a) plan.liveAcct = b.dataset.a; else delete plan.liveAcct; queuePlanSave(); }));
 }
 const cls_ = v => v > 0 ? "pos" : v < 0 ? "neg" : "mut";
 function renderLiveList(S) {
@@ -1669,7 +1939,7 @@ function lvTrade() {
   const s = lvDir === "short" ? -1 : 1;
   return { kind: "trade", source: "live", live: true, date: today(), time: hm(new Date()), loggedAt: Date.now(), inst: plan.inst || "MNQ", dir: lvDir, qty, entry, exit,
     stop: entry != null && pts > 0 ? Math.round((entry - s * pts) * 100) / 100 : null, target: null, fees: Number(plan.fees) || 0,
-    setup: lvSetup || "No setup named", followed: null, mistakes: [], note: "" };
+    setup: lvSetup || "No setup named", followed: null, mistakes: [], note: "", ...(plan.liveAcct && acctById(plan.liveAcct) ? { acct: plan.liveAcct } : {}) };
 }
 function previewLive() {
   const t = lvTrade(), el = document.getElementById("lv-prev");
@@ -1738,7 +2008,7 @@ setInterval(() => { if (curView() === "live" && mode !== "signedout") renderLive
 lvDefaults(); renderLiveSetups();
 
 // ---------------- render ----------------
-function renderAll() { renderToday(); renderLive(); renderJournal(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
+function renderAll() { renderToday(); renderLive(); renderJournal(); renderAccounts(); renderStats(); renderAudit(); buildSky(); if (skySel) { skySel = nodes.find(n => n.t.id === skySel.t.id) || null; } showSkyDetail(); }
 resetForm(); renderAll(); route(); requestAnimationFrame(skyFrame);
 window.addEventListener("resize", () => { drawEquity(); });
 connect();
