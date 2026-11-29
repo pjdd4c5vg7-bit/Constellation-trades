@@ -633,6 +633,7 @@ async function handleSession(session) {
     if (new URLSearchParams(location.search).has("demo")) return startDemo("You're looking at example trades. Nothing here is saved.");
     signedOut(); return;
   }
+  if (new URLSearchParams(location.search).get("next") === "lab") { let h = ""; try { h = sessionStorage.getItem("ct-lab-return") || ""; sessionStorage.removeItem("ct-lab-return"); } catch (e) {} location.replace("lab.html" + h); return; }
   showAuth(false); setMode("loading", "Loading your journal…");
   document.getElementById("banner").hidden = true; document.getElementById("hdr-signup").hidden = true;
   try { localStorage.setItem("ct-returning", "1"); } catch (e) {}

@@ -270,6 +270,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
         </ul>
       </details>
     </div>
+    <div class="lockwall" id="signwall" hidden><h2 style="font:800 24px var(--display);margin:0 0 8px">Sign in to run the test</h2><p class="mut">The Lab runs on licensed futures data, so tests are for members. It&rsquo;s free during the beta, and your strategy will be waiting when you come back.</p><a href="app.html?next=lab"><button type="button" class="primary">Sign in or create a free account</button></a></div>
     <div class="lockwall" id="lockwall" hidden><h2 style="font:800 24px var(--display);margin:0 0 8px">The Strategy Lab is part of Pro</h2><p class="mut">Test unlimited strategies on years of Nasdaq data.</p><a href="app.html#upgrade"><button type="button" class="primary">Go Pro · £20/month</button></a></div>
   </main>
 </div>
@@ -350,7 +351,7 @@ let autoTimer = null, hasRun = false;
 function changed(textOnly) {
   $("presets").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === preset)));
   describe();
-  if (hasRun && !textOnly) { clearTimeout(autoTimer); autoTimer = setTimeout(runTest, 350); }
+  if (hasRun && !textOnly) { clearTimeout(autoTimer); autoTimer = setTimeout(runTest, 600); }
 }
 
 // ---------- plain English ----------
@@ -372,52 +373,64 @@ function describe() {
 }
 
 // ---------- data ----------
-let INDEX = null; const YEARS = {};
+// The price history is licensed, so it never comes to the browser. Tests run on our server
+// (Supabase function "backtest") and only the resulting trades come back.
+const FN = (window.SUPABASE_URL || "") + "/functions/v1/backtest";
+let INDEX = null;
+async function callLab(body, token) {
+  const r = await fetch(FN, { method: "POST", headers: { "content-type": "application/json", apikey: window.SUPABASE_ANON_KEY || "", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || "Something went wrong"); e.status = r.status; throw e; }
+  return j;
+}
 async function loadIndex() {
   try {
-    const r = await fetch("data/nasdaq/index.json", { cache: "no-cache" }); if (!r.ok) throw 0;
-    INDEX = await r.json();
+    INDEX = (await callLab({ action: "meta" })).index;
     const f = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-    $("databadge").innerHTML = `${INDEX.kind === "futures" ? "MNQ futures" : "Nasdaq 100"} · 5-min · ${f(INDEX.first)} → <b>${f(INDEX.last)}</b> · ${INDEX.days.toLocaleString()} days`;
-    $("d-source").textContent = INDEX.source + `, from ${f(INDEX.first)} to ${f(INDEX.last)}, updated every weekday.`;
+    $("databadge").innerHTML = `MNQ futures · 5-min · ${f(INDEX.first)} → <b>${f(INDEX.last)}</b> · ${INDEX.days.toLocaleString()} days`;
+    $("d-source").textContent = `Licensed 1-minute MNQ futures data, built into 5-minute candles, from ${f(INDEX.first)} to ${f(INDEX.last)}.`;
   } catch (e) { $("databadge").textContent = "Price history is being prepared. Check back shortly."; }
-}
-async function loadDays(period) {
-  if (!INDEX) await loadIndex(); if (!INDEX) return null;
-  const last = new Date(INDEX.last + "T12:00:00Z"), from = period === "all" ? INDEX.first : new Date(last.getTime() - Number(period) * 30.44 * 864e5).toISOString().slice(0, 10);
-  const yrs = INDEX.years.filter(y => y >= +from.slice(0, 4));
-  await Promise.all(yrs.map(async y => { if (!YEARS[y]) { const r = await fetch(`data/nasdaq/${y}.json`); YEARS[y] = (await r.json()).days.map(E.decodeDay); } }));
-  return yrs.flatMap(y => YEARS[y]).filter(d => d.date >= from);
 }
 
 // ---------- run + render ----------
 let last = null, shown = 50;
+function signWall() {
+  try { sessionStorage.setItem("ct-lab-return", "#s=" + btoa(unescape(encodeURIComponent(JSON.stringify(strip(cfg)))))); } catch (e) {}
+  $("r-body").hidden = true; $("r-empty").hidden = true; $("signwall").hidden = false;
+  if (matchMedia("(max-width: 979px)").matches) $("signwall").scrollIntoView({ behavior: "smooth", block: "center" });
+}
 async function runTest() {
   if (locked) return;
+  if (!userId) return signWall();
   const btn = $("run"); btn.disabled = true; btn.textContent = "Testing…";
-  const days = await loadDays(cfg.period);
-  btn.disabled = false; btn.textContent = "Run test";
-  if (!days) { toast("Price history isn't ready yet"); return; }
-  const t0 = performance.now(), res = E.run(days, cfg), ms = Math.round(performance.now() - t0);
-  last = { res, days, st: E.stats(res.trades), ms }; hasRun = true; shown = 50;
-  render();
+  try {
+    const { data } = await sb.auth.getSession();
+    const t0 = performance.now(), res = await callLab({ cfg: strip(cfg), period: cfg.period }, data.session?.access_token);
+    if (!res.days.n) { toast("No price history for that period yet"); return; }
+    last = { res, days: res.days, st: E.stats(res.trades), ms: Math.round(performance.now() - t0) }; hasRun = true; shown = 50;
+    $("signwall").hidden = true;
+    render();
+  } catch (e) {
+    if (e.status === 401) { userId = null; signWall(); }
+    else toast(/uploaded/.test(e.message) ? "Price history is being prepared. Try again shortly." : "Couldn't run the test. Check your connection and try again.");
+  } finally { btn.disabled = false; btn.textContent = "Run test"; }
 }
 function render() {
   const { res, days, st } = last, tr = res.trades;
   $("r-empty").hidden = true; $("r-body").hidden = false;
-  const range = `${days.length.toLocaleString()} trading days (${days[0]?.date} to ${days[days.length - 1]?.date})`;
+  const range = `${days.n.toLocaleString()} trading days (${days.first} to ${days.last})`;
   // verdict
   const half = Math.floor(tr.length / 2), a = E.stats(tr.slice(0, half)), b = E.stats(tr.slice(half));
   let v = "meh", txt;
   if (tr.length < 30) txt = `<b>Only ${tr.length} trades in ${range}.</b> That's too few to tell skill from luck. Loosen the rules or test a longer period.`;
   else if ((st.expR <= 0 && st.net > 0) || (st.expR > 0 && st.net < 0)) { txt = `<b>Mixed result: ${fR(st.expR)} a trade in R, but ${smoney(st.net)} in dollars.</b> With a fixed number of contracts, trades with wider stops risk more, so the dollar total depends on which trades happened to have big stops. ${last.res.cfg.sizing === "risk" ? "" : "Switch sizing to <b>Fixed $ risk</b> to see the result if every trade risked the same amount. "}The R figure is the better guide to whether the rules have an edge.`; }
-  else if (st.expR > 0.05 && a.expR > 0 && b.expR > 0) { v = "good"; txt = `<b>Positive in both halves of the test: ${fR(a.expR)} then ${fR(b.expR)} a trade.</b> ${st.n} trades over ${range}. That's a reason to keep testing it, on paper or at small size, not proof it will keep working.`; }
+  else if (st.expR > 0.05 && a.expR >= 0.02 && b.expR >= 0.02) { v = "good"; txt = `<b>Positive in both halves of the test: ${fR(a.expR)} then ${fR(b.expR)} a trade.</b> ${st.n} trades over ${range}. That's a reason to keep testing it, on paper or at small size, not proof it will keep working.`; }
   else if (st.expR > 0) { txt = `<b>Slightly positive overall (${fR(st.expR)} a trade), but it doesn't hold up in both halves</b> (${fR(a.expR)} then ${fR(b.expR)}). The edge may be fitted to one stretch of the market.`; }
   else { v = "bad"; txt = `<b>These rules lost money: ${fR(st.expR)} a trade over ${st.n} trades.</b> ${st.winRate < 1 / (1 + Math.max(0.01, st.avgWinR / Math.max(0.01, -st.avgLossR))) ? "The win rate is below what this reward to risk needs." : ""} Try a different stop, target or time window, but watch the second-half result so you don't just fit the past.`; }
   $("r-verdict").className = "verdict " + v; $("r-verdict").innerHTML = txt;
   const rr = st.avgLossR ? st.avgWinR / -st.avgLossR : 0;
   const K = [
-    ["Trades", st.n.toLocaleString(), "", `${(st.n / Math.max(1, days.length)).toFixed(2)} a day · ${pct(st.daysTraded / Math.max(1, days.length))} of days`],
+    ["Trades", st.n.toLocaleString(), "", `${(st.n / Math.max(1, days.n)).toFixed(2)} a day · ${pct(st.daysTraded / Math.max(1, days.n))} of days`],
     ["Win rate", pct(st.winRate), "", `needs ${pct(1 / (1 + (rr || 1)))} at ${rr.toFixed(2)}:1`],
     ["Expectancy", fR(st.expR), cls(st.expR), `${smoney(st.expUsd)} a trade after costs`],
     ["Net result", smoney(st.net), cls(st.net), `profit factor ${st.pf === Infinity ? "∞" : st.pf.toFixed(2)}`],
@@ -426,7 +439,7 @@ function render() {
   ];
   $("r-kpis").innerHTML = K.map(([l, val, c, s]) => `<div class="kpi"><span class="label">${l}</span><span class="v ${c}">${val}</span><span class="s">${s}</span></div>`).join("");
   $("r-oos").innerHTML = [["First half", a], ["Second half", b]].map(([l, x]) => `<div class="kpi"><span class="label">${l} · ${x.n} trades</span><span class="v ${cls(x.expR)}">${fR(x.expR)}</span><span class="s">${pct(x.winRate)} win rate · ${smoney(x.net)}</span></div>`).join("");
-  $("r-eqnote").textContent = `${res.cfg.inst} · ${res.cfg.sizing === "risk" ? "$" + res.cfg.risk + " risk" : res.cfg.contracts + " contract" + (res.cfg.contracts > 1 ? "s" : "")} · tested in ${last.ms} ms`;
+  $("r-eqnote").textContent = `${res.cfg.inst} · ${res.cfg.sizing === "risk" ? "$" + res.cfg.risk + " risk" : res.cfg.contracts + " contract" + (res.cfg.contracts > 1 ? "s" : "")} · tested in ${(last.ms / 1000).toFixed(1)} s`;
   drawEq();
   // breakdowns
   const group = (key, order, label) => { const g = {}; tr.forEach(x => { const k = key(x); (g[k] = g[k] || []).push(x); }); return (order || Object.keys(g).sort()).filter(k => g[k]).map(k => { const s = E.stats(g[k]); return { label: label ? label(k) : k, sub: `${s.n} · ${pct(s.winRate)} win`, v: s.net, r: s.expR }; }); };
@@ -479,7 +492,8 @@ $("r-eq").addEventListener("pointermove", e => {
 });
 $("r-eq").addEventListener("pointerleave", () => $("r-tip").hidden = true);
 addEventListener("resize", () => { if (last) drawEq(); });
-$("run").addEventListener("click", runTest);
+const narrow = () => matchMedia("(max-width: 979px)").matches;
+$("run").addEventListener("click", async () => { await runTest(); if (narrow() && last && !$("r-body").hidden) $("r-verdict").scrollIntoView({ behavior: "smooth", block: "start" }); });
 $("csv").addEventListener("click", () => {
   if (!last) return;
   const rows = [["date", "time", "side", "setup", "entry", "stop", "target", "exit", "exit_reason", "contracts", "points", "r", "pnl_usd"]].concat(last.res.trades.map(x => [x.date, hm(x.t), x.dir > 0 ? "long" : "short", x.setup, x.entry, x.stop, x.target ?? "", x.exit, x.why, x.qty, x.pts.toFixed(2), x.r.toFixed(3), x.pnl.toFixed(2)]));

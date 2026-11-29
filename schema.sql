@@ -87,3 +87,10 @@ create policy "Charts: upload own" on storage.objects for insert to authenticate
   with check (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "Charts: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'charts' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Strategy Lab price history (licensed). Private bucket with NO policies: only the "backtest"
+-- edge function (service role) can read it, so traders get test results, never the candles.
+-- Upload mnq.json here from Supabase -> Storage -> market-data.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('market-data', 'market-data', false, 20971520, array['application/json'])
+on conflict (id) do nothing;
