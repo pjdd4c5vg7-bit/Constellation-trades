@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Build price history
@@ -36,11 +36,21 @@ jobs:
           if [ -z "$START" ] && [ ! -f data/nasdaq/index.json ]; then START="2023-01-01"; fi
           python scripts/fetch_nasdaq.py --start "$START" || echo "::warning::Data build failed, see data/nasdaq/status.json"
       - name: Save to the repo
+        # Generated files are replaced wholesale on top of the newest main, so a run can never
+        # clash with commits (or another data run) that landed while it was downloading.
         run: |
           git config user.name "constellation-data"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/nasdaq
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Update Nasdaq price history"
-          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 5; done
+          rm -f data/nasdaq/rebuild
+          cp -r data/nasdaq "$RUNNER_TEMP/nasdaq-new"
+          for i in 1 2 3 4; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            rm -rf data/nasdaq && cp -r "$RUNNER_TEMP/nasdaq-new" data/nasdaq
+            git add -A data/nasdaq
+            if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+            git commit -qm "Update Nasdaq price history"
+            if git push origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
           exit 1
