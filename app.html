@@ -429,7 +429,7 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
       </div>
     </div>
     <div class="panel">
-      <div class="row" style="justify-content:space-between"><h2>Trades</h2><span class="note" id="trade-count"></span></div>
+      <div class="row" style="justify-content:space-between"><h2>Trades</h2><div class="row"><span class="note" id="trade-count"></span><button type="button" class="ghost" id="t-export" style="padding:4px 10px;font-size:13px">Export CSV</button></div></div>
       <div class="chipset filters" id="t-filters" role="group" aria-label="Filter trades"></div>
       <div id="trade-list"></div>
     </div>
@@ -1112,6 +1112,14 @@ function renderJournal() {
     tb.appendChild(tr);
   });
 }
+document.getElementById("t-export").addEventListener("click", () => {
+  const ts = sorted().filter(t => !t.example); if (!ts.length) return toast("No trades to export yet");
+  const cols = ["date", "time", "account", "instrument", "direction", "contracts", "entry", "stop", "target", "exit", "fees", "pnl_usd", "r", "setup", "followed_plan", "mistakes", "override_reason", "note", "source"];
+  const rows = ts.map(t => { const c = calc(t); return [t.date, t.time || "", t.acct ? acctById(t.acct)?.name || "" : "", t.inst, t.dir, t.qty, t.entry, t.stop ?? "", t.target ?? "", t.exit, t.fees || 0, c.pnl.toFixed(2), c.r == null ? "" : c.r.toFixed(3), t.setup || "", t.followed == null ? "" : t.followed ? "yes" : "no", (t.mistakes || []).join("; "), t.override || "", t.note || "", t.source || "manual"]; });
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const blob = new Blob([[cols, ...rows].map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `constellation-trades-${today()}.csv`; a.click();
+});
 const FILTERS = {
   all: ["All", () => true],
   wins: ["Wins", t => calc(t).pnl > 0],
