@@ -425,6 +425,17 @@ footer { padding-block: 0 32px; color: var(--faint); font-size: 12px; }
 
   <!-- STATS -->
   <section data-view="stats" aria-label="Stats" hidden>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="sc-open">Share a results card</button></div>
+    <div class="panel" id="sc-panel" hidden>
+      <div class="row" style="justify-content:space-between"><h2>Share a results card</h2><button type="button" class="ghost" id="sc-close" style="padding:4px 10px">Close</button></div>
+      <div class="row">
+        <div class="seg" id="sc-period" role="group" aria-label="Period"><button type="button" data-v="week" aria-pressed="false">This week</button><button type="button" data-v="month" aria-pressed="true">This month</button><button type="button" data-v="all" aria-pressed="false">All time</button></div>
+        <label class="row" style="gap:6px;font-size:14px;color:var(--muted)"><input type="checkbox" id="sc-r" style="width:18px;height:18px;accent-color:var(--accent)"> Show R instead of dollars</label>
+      </div>
+      <canvas id="sc-canvas" width="1080" height="1350" style="width:100%;max-width:420px;align-self:center;border-radius:14px;border:1px solid var(--line)" aria-label="Preview of your results card"></canvas>
+      <div class="row" style="justify-content:center"><button type="button" class="primary" id="sc-share">Share</button><button type="button" id="sc-dl">Download image</button></div>
+      <div class="note" style="text-align:center">Made for Instagram, TikTok and Discord. Example trades are left out.</div>
+    </div>
     <div class="kpis" id="kpis"></div>
     <div class="note" id="sample-note"></div>
     <div class="panel"><h2>Equity curve</h2><p>Cumulative P&amp;L, trade by trade.</p><canvas class="chart" id="equity"></canvas></div>
@@ -1596,6 +1607,87 @@ document.getElementById("csv-go").addEventListener("click", async () => {
   } else toast(`Imported ${fresh.length} trades into this preview`);
   files = []; document.getElementById("csv-result").hidden = true; document.getElementById("csv-file").value = "";
   document.getElementById("review").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// ---------------- SHARE CARD ----------------
+// A 1080x1350 image of the week, month or all time, for social posts. Dollar amounts can be swapped for R.
+let scPeriod = "month";
+function scTrades() {
+  const real = trades.filter(t => !t.example), ts = (real.length ? real : trades).slice().sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  const now = new Date(), td = today();
+  if (scPeriod === "week") { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const from = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); return { ts: ts.filter(t => t.date >= from && t.date <= td), label: "Week of " + d.toLocaleDateString(undefined, { day: "numeric", month: "short" }), from }; }
+  if (scPeriod === "month") { const from = td.slice(0, 8) + "01"; return { ts: ts.filter(t => t.date >= from && t.date <= td), label: now.toLocaleDateString(undefined, { month: "long", year: "numeric" }), from }; }
+  return { ts, label: ts.length ? `${fmtDay(ts[0].date)} – ${fmtDay(ts[ts.length - 1].date)}` : "All time", from: ts[0]?.date };
+}
+function drawShareCard() {
+  const cv = document.getElementById("sc-canvas"), c = cv.getContext("2d"), W = 1080, H = 1350, useR = document.getElementById("sc-r").checked;
+  const { ts, label } = scTrades(), st = computeStats(ts), cs = ts.map(calc), rs = cs.filter(x => x.r != null);
+  const totR = rs.reduce((s, x) => s + x.r, 0), audit = auditTrades().filter(x => ts.includes(x.t)), clean = audit.length ? audit.filter(x => !x.f.length).length / audit.length : null;
+  const F = (w, px, fam) => `${w} ${px}px ${fam === "mono" ? "'IBM Plex Mono', ui-monospace, monospace" : fam === "display" ? "Syne, 'Trebuchet MS', sans-serif" : "'IBM Plex Sans', system-ui, sans-serif"}`;
+  const col = v => v > 0 ? "#3ddc97" : v < 0 ? "#ff6b6b" : "#8a94ab";
+  // background + stars
+  c.fillStyle = "#070a12"; c.fillRect(0, 0, W, H);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 140; i++) { const x = rnd() * W, y = rnd() * H, g = rnd() < 0.07; c.fillStyle = g ? "rgba(242,184,75,.8)" : "rgba(220,230,255,.35)"; c.beginPath(); c.arc(x, y, g ? 2.4 : rnd() * 1.6 + .4, 0, 7); c.fill(); }
+  // header
+  c.strokeStyle = "#4f5977"; c.lineWidth = 2; c.beginPath(); c.moveTo(84, 130); c.lineTo(112, 92); c.lineTo(134, 132); c.stroke();
+  [[84, 130, "#f2b84b", 9], [112, 92, "#7fb0ff", 7], [134, 132, "#3ddc97", 9]].forEach(([x, y, f, r]) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+  c.fillStyle = "#e6ebf6"; c.font = F(800, 44, "display"); c.textBaseline = "middle"; c.fillText("Constellation", 162, 114);
+  c.fillStyle = "#f2b84b"; c.font = F(500, 26, "mono"); c.textAlign = "right"; c.fillText(label.toUpperCase(), W - 80, 114); c.textAlign = "left";
+  // hero number
+  const hero = useR ? (rs.length ? (totR > 0 ? "+" : "") + totR.toFixed(1) + "R" : "–") : (st.n ? smoney(Math.round(st.net)) : "–");
+  c.fillStyle = col(useR ? totR : st.net); c.font = F(500, hero.length > 8 ? 150 : 180, "mono"); c.fillText(hero, 80, 330);
+  c.fillStyle = "#c4cce0"; c.font = F(400, 36, "body");
+  c.fillText(st.n ? `${st.n} trade${st.n > 1 ? "s" : ""} · ${Math.round(st.winRate * 100)}% win rate · ${Object.keys(dailyNetOf(ts)).length} days` : "No trades in this period yet", 84, 450);
+  // tiles
+  const tiles = [["WIN RATE", st.n ? Math.round(st.winRate * 100) + "%" : "–", "#e6ebf6"], ["AVG TRADE", rs.length ? fmtR(totR / rs.length) : useR ? "–" : smoney(Math.round(st.expectancy)), rs.length ? col(totR) : col(st.expectancy)], ["DISCIPLINE", clean == null ? "–" : Math.round(clean * 100) + "%", clean == null ? "#8a94ab" : clean >= .8 ? "#3ddc97" : clean >= .5 ? "#f2b84b" : "#ff6b6b"]];
+  tiles.forEach(([l, v, cc], i) => {
+    const x = 80 + i * 314, y = 520; c.fillStyle = "rgba(19,27,47,.92)"; c.strokeStyle = "#1f2943"; c.lineWidth = 2;
+    c.beginPath(); c.roundRect(x, y, 290, 170, 22); c.fill(); c.stroke();
+    c.fillStyle = "#8a94ab"; c.font = F(500, 22, "mono"); c.fillText(l, x + 28, y + 46); c.fillStyle = cc; c.font = F(500, 58, "mono"); c.fillText(v, x + 28, y + 118);
+  });
+  // equity line
+  const pts = [0]; let eq = 0; cs.forEach(x => { eq += useR ? (x.r ?? 0) : x.pnl; pts.push(eq); });
+  const gx = 80, gy = 760, gw = 920, gh = 300, mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), sp = mx - mn || 1;
+  const X = i => gx + i / Math.max(1, pts.length - 1) * gw, Y = v => gy + (1 - (v - mn) / sp) * gh;
+  c.fillStyle = "rgba(19,27,47,.92)"; c.strokeStyle = "#1f2943"; c.beginPath(); c.roundRect(gx - 24, gy - 40, gw + 48, gh + 80, 22); c.fill(); c.stroke();
+  c.strokeStyle = "#4f5977"; c.setLineDash([8, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(gx, Y(0)); c.lineTo(gx + gw, Y(0)); c.stroke(); c.setLineDash([]);
+  if (pts.length > 1) {
+    const grad = c.createLinearGradient(0, gy, 0, gy + gh); grad.addColorStop(0, eq >= 0 ? "rgba(61,220,151,.35)" : "rgba(255,107,107,.35)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.lineTo(X(pts.length - 1), gy + gh); c.lineTo(gx, gy + gh); c.closePath(); c.fillStyle = grad; c.fill();
+    c.beginPath(); pts.forEach((v, i) => i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v))); c.strokeStyle = col(eq); c.lineWidth = 6; c.lineJoin = "round"; c.stroke();
+    c.fillStyle = col(eq); c.beginPath(); c.arc(X(pts.length - 1), Y(eq), 11, 0, 7); c.fill();
+  }
+  c.fillStyle = "#8a94ab"; c.font = F(500, 22, "mono"); c.fillText(useR ? "EQUITY IN R" : "EQUITY", gx, gy - 10);
+  // best day / best setup
+  if (ts.length) {
+    const dn = Object.entries(dailyNetOf(ts)).sort((x, y) => y[1] - x[1])[0], bySetup = {};
+    ts.forEach(t => { const k = t.setup && !["Imported", "No setup named"].includes(t.setup) ? t.setup : null; if (k) { const x = calc(t); bySetup[k] = (bySetup[k] || 0) + (useR ? (x.r ?? 0) : x.pnl); } });
+    const bs = Object.entries(bySetup).sort((x, y) => y[1] - x[1])[0];
+    c.font = F(500, 22, "mono"); c.fillStyle = "#8a94ab"; c.fillText("BEST DAY", 80, 1128); if (bs) c.fillText("BEST SETUP", 560, 1128);
+    c.font = F(600, 30, "body"); c.fillStyle = "#e6ebf6";
+    c.fillText(`${fmtDay(dn[0])}${useR ? "" : "  " + smoney(Math.round(dn[1]))}`, 80, 1168);
+    if (bs) { let name = bs[0]; while (c.measureText(name).width > 420 && name.length > 4) name = name.slice(0, -2); c.fillText(name + (name !== bs[0] ? "…" : ""), 560, 1168); }
+  }
+  // footer
+  c.fillStyle = "#e6ebf6"; c.font = F(600, 32, "body"); c.fillText("Journal · Trade audit · Strategy Lab", 80, 1236);
+  c.fillStyle = "#f2b84b"; c.font = F(500, 26, "mono"); c.fillText(location.host ? (location.host + location.pathname.replace(/[^/]*$/, "")).replace(/\/$/, "") : "constellation", 80, 1280);
+  c.fillStyle = "#4f5977"; c.font = F(400, 20, "body"); c.textAlign = "right"; c.fillText("Not financial advice", W - 80, 1280); c.textAlign = "left";
+}
+function dailyNetOf(ts) { const d = {}; ts.forEach(t => { d[t.date] = (d[t.date] || 0) + calc(t).pnl; }); return d; }
+document.getElementById("sc-open").addEventListener("click", async () => {
+  document.getElementById("sc-panel").hidden = false; try { await document.fonts.ready; } catch (e) {} drawShareCard();
+  document.getElementById("sc-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.getElementById("sc-close").addEventListener("click", () => { document.getElementById("sc-panel").hidden = true; });
+document.querySelectorAll("#sc-period button").forEach(b => b.addEventListener("click", () => { scPeriod = b.dataset.v; document.querySelectorAll("#sc-period button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); drawShareCard(); }));
+document.getElementById("sc-r").addEventListener("change", drawShareCard);
+function scBlob() { return new Promise(res => document.getElementById("sc-canvas").toBlob(res, "image/png")); }
+document.getElementById("sc-dl").addEventListener("click", async () => { const b = await scBlob(), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `constellation-${scPeriod}.png`; a.click(); });
+document.getElementById("sc-share").addEventListener("click", async () => {
+  const b = await scBlob(), file = new File([b], `constellation-${scPeriod}.png`, { type: "image/png" });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "My trading results", text: "Tracked with Constellation" }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); toast("Image downloaded");
 });
 
 // ---------------- PROP ACCOUNTS ----------------

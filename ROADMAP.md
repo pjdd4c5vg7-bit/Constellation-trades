@@ -24,6 +24,9 @@ A focused screen for during the session (`app.html#live`): clear / cooldown / lo
 ## Phase 2.6 — Strategy Lab ✅
 Rule builder (break & retest of key levels, opening range breakout, level rejection, EMA trend pullback) with stops, targets, breakeven, time windows in New York or UK time, sizing and costs. Runs over 5-minute Nasdaq 100 history built by a GitHub Action from Dukascopy and refreshed every weekday. Reports win rate, expectancy, drawdown, losing streaks, first-half vs second-half, time-of-day, weekday, setup and monthly breakdowns, full trade list and CSV. Feeds its numbers into the prop evaluation simulator. Strategies save to the trader's account and share by link.
 
+## Phase 2.7 — Prop accounts and share cards ✅
+Accounts view with trailing-drawdown room, target distance, daily limit and odds of passing from the current position; trades tagged to accounts from live, import and the form (copier-safe). Live screen locks when one more loss would breach. Share cards: 1080×1350 image of the week, month or all time, in $ or R.
+
 ## Phase 3 — Browser extension (Chrome, Manifest V3)
 - Signs in with the same Supabase account and reads that day's plan and trades.
 - **Rule warnings**: a small overlay on TradingView and Tradovate showing trades left, P&L vs loss limit and time left in the session window; turns red and warns when the plan says stop. It never places, blocks or changes orders.
