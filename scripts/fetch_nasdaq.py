@@ -217,11 +217,35 @@ def yahoo_days():
     return build_from_minutes(minutes)
 
 
+def year_path(y):
+    return os.path.join(OUT, f"{y}.json")
+
+
+def load_year(y):
+    """Existing days and known no-session dates for a year, or empty if missing or an older format."""
+    try:
+        j = json.load(open(year_path(y)))
+        if j.get("v") == DATA_VERSION:
+            return {d["d"]: d for d in j["days"]}, set(j.get("closed", []))
+    except Exception:
+        pass
+    return {}, set()
+
+
+def save_year(y, days, closed):
+    with open(year_path(y), "w") as f:
+        json.dump({"v": DATA_VERSION, "closed": sorted(closed), "days": [days[k] for k in sorted(days)]}, f, separators=(",", ":"))
+
+
 def write_index(status_source):
-    years = sorted({int(f[:4]) for f in os.listdir(OUT) if f[:4].isdigit() and f.endswith(".json")})
-    all_days = []
-    for y in years:
-        all_days += [d["d"] for d in json.load(open(os.path.join(OUT, f"{y}.json")))["days"]]
+    years, all_days = [], []
+    for f in sorted(os.listdir(OUT)):
+        if f[:4].isdigit() and f.endswith(".json"):
+            days, _ = load_year(int(f[:4]))
+            if days:
+                years.append(int(f[:4])); all_days += list(days)
+            else:                                   # older format or empty: don't serve it
+                os.remove(os.path.join(OUT, f))
     if not all_days:
         return None
     idx = {"v": DATA_VERSION, "years": years, "first": min(all_days), "last": max(all_days), "days": len(all_days),
@@ -230,67 +254,77 @@ def write_index(status_source):
     return idx
 
 
+def ranges(dates, join=4):
+    """Group sorted dates into [start, end] runs, merging runs closer than `join` days."""
+    out = []
+    for d in sorted(dates):
+        if out and (d - out[-1][1]).days <= join:
+            out[-1][1] = d
+        else:
+            out.append([d, d])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--start", default="")
+    ap.add_argument("--start", default="2023-01-01", help="earliest date to keep history for")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    idx_path = os.path.join(OUT, "index.json")
-    old = json.load(open(idx_path)) if os.path.exists(idx_path) else None
     today = dt.datetime.now(UTC).date()
-    if a.start:
-        first_year = dt.date.fromisoformat(a.start).year
-    elif old:
-        first_year = dt.date.fromisoformat(old["last"]).year
-    else:
-        first_year = 2023
-    # Years to (re)build: the requested range, plus any earlier year that's still missing days.
-    expected = lambda y: 240 if y < today.year else 0
-    have = lambda y: len(json.load(open(os.path.join(OUT, f"{y}.json")))["days"]) if os.path.exists(os.path.join(OUT, f"{y}.json")) else 0
-    keep_old = bool(old and old.get("v") == DATA_VERSION)   # older formats are rebuilt from scratch
-    if not keep_old:
-        first_year = min(first_year, 2023)
-    todo = [y for y in range(today.year, 2022, -1) if y >= first_year or have(y) < expected(y) or not keep_old]
+    first = dt.date.fromisoformat(a.start or "2023-01-01")
     source = "Dukascopy Nasdaq 100 index CFD (USATECHIDXUSD), 1-minute bid candles built into 5-minute bars"
-    status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "from_year": first_year, "years_written": [], "source": "dukascopy"}
-    total = 0
-    # Newest year first, so a run that runs out of time still leaves the most useful data.
-    for y in todo:
-        start, end = dt.date(y, 1, 1) - dt.timedelta(days=10), min(dt.date(y, 12, 31), today)
-        try:
-            days = [d for d in build(start, end) if int(d["d"][:4]) == y]
-        except Exception as e:
-            status.setdefault("year_errors", {})[str(y)] = f"{type(e).__name__}: {e}"
-            days = []
-        path = os.path.join(OUT, f"{y}.json")
-        if days and keep_old and os.path.exists(path):   # never lose good days because today's download missed them
-            merged = {d["d"]: d for d in json.load(open(path))["days"]}
-            merged.update({d["d"]: d for d in days})
-            days = [merged[k] for k in sorted(merged)]
-        if days:
-            with open(path, "w") as f:
-                json.dump({"days": days}, f, separators=(",", ":"))
-            status["years_written"].append(y); total += len(days)
+    status = {"ran": dt.datetime.now(UTC).isoformat(timespec="seconds"), "source": "dukascopy", "filled": {}}
+    # Work list: the last 7 days (refresh), then every missing weekday, newest first.
+    years = list(range(today.year, first.year - 1, -1))
+    book = {y: load_year(y) for y in years}
+    work = []
+    for y in years:
+        days, closed = book[y]
+        y0, y1 = max(first, dt.date(y, 1, 1)), min(today - dt.timedelta(days=1), dt.date(y, 12, 31))
+        want = [y0 + dt.timedelta(days=i) for i in range((y1 - y0).days + 1)]
+        want = [d for d in want if d.weekday() < 5 and d.isoformat() not in closed
+                and (d.isoformat() not in days or (today - d).days <= 7)]
+        work += [(y, r) for r in reversed(ranges(want))]
+    status["missing_at_start"] = sum((r[1] - r[0]).days + 1 for _, r in work)
+    for y, (r0, r1) in work:
         if time.time() - T0 > BUDGET:
             status["stopped_early"] = True
             break
-    if total == 0 and not old:
+        days, closed = book[y]
+        end = min(r1 + dt.timedelta(days=4), today)          # refresh the next session's levels too
+        FAILED.clear()
         try:
-            ydays = yahoo_days()
-            by_year = {}
+            built = {d["d"]: d for d in build(r0 - dt.timedelta(days=6), end)}
+        except Exception as e:
+            status.setdefault("range_errors", []).append(f"{r0}..{r1}: {type(e).__name__}: {e}")
+            continue
+        n = 0
+        for i in range((end - r0).days + 1):
+            d = r0 + dt.timedelta(days=i); k = d.isoformat()
+            if d.year != y or d.weekday() >= 5:
+                continue
+            if k in built:
+                days[k] = built[k]; n += 1; closed.discard(k)
+            elif d <= r1 and not ({d, d - dt.timedelta(days=1)} & FAILED) and d < today - dt.timedelta(days=1):
+                closed.add(k)                                  # downloaded fine, no session: market holiday
+        save_year(y, days, closed)
+        status["filled"][str(y)] = status["filled"].get(str(y), 0) + n
+    if not any(book[y][0] for y in years):
+        try:
+            ydays = yahoo_days(); by = {}
             for d in ydays:
-                by_year.setdefault(int(d["d"][:4]), []).append(d)
-            for y, ds in by_year.items():
-                json.dump({"days": ds}, open(os.path.join(OUT, f"{y}.json"), "w"), separators=(",", ":"))
-            total = len(ydays); status["source"] = "yahoo"; status["years_written"] = sorted(by_year)
-            source = "Yahoo Finance NQ=F futures 5-minute candles (last 60 days; backup source)"
+                by.setdefault(int(d["d"][:4]), {})[d["d"]] = d
+            for y, ds in by.items():
+                save_year(y, ds, set())
+            status["source"] = "yahoo"; source = "Yahoo Finance NQ=F futures 5-minute candles (last 60 days; backup source)"
         except Exception as e:
             status["yahoo_error"] = f"{type(e).__name__}: {e}"
-    idx = write_index(source) if total else None
-    status.update(ok=bool(total), days=total, seconds=round(time.time() - T0), errors=ERRORS, index=idx and {k: idx[k] for k in ("first", "last", "days")})
+    idx = write_index(source)
+    status.update(ok=bool(idx), seconds=round(time.time() - T0), errors=ERRORS,
+                  coverage={str(y): len(load_year(y)[0]) for y in years}, index=idx and {k: idx[k] for k in ("first", "last", "days")})
     json.dump(status, open(os.path.join(OUT, "status.json"), "w"), indent=1)
     print(json.dumps(status))
-    return 0 if total else 1
+    return 0 if idx else 1
 
 
 if __name__ == "__main__":
