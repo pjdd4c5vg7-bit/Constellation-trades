@@ -130,7 +130,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
   <div>
     <div class="eyebrow">Strategy Lab · Nasdaq</div>
     <h1>Test your strategy before you risk money on it.</h1>
-    <p>Describe your rules below. They're run candle by candle over years of real 5-minute Nasdaq 100 price history, and you get the win rate, expectancy, drawdown and losing streaks your rules would actually have produced.</p>
+    <p>Describe your rules below. They're run candle by candle over five years of real 5-minute Nasdaq futures data, and you get the win rate, expectancy, drawdown and losing streaks your rules would actually have produced.</p>
   </div>
   <span class="databadge" id="databadge">Loading price history…</span>
 </div>
@@ -261,7 +261,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: s
       <details>
         <summary>How this test works, and its limits</summary>
         <ul>
-          <li><b>Data:</b> <span id="d-source">Nasdaq 100 5-minute candles.</span> Prices come from the Nasdaq 100 index, which moves almost point for point with NQ and MNQ during the session but sits at a different price (the futures premium). Levels and results in points are what matter here, not the exact price.</li>
+          <li><b>Data:</b> <span id="d-source">MNQ futures, 5-minute candles.</span> These are real Micro Nasdaq futures prices (the same price as NQ), so levels, ranges and results match what you trade.</li>
           <li><b>Entries</b> happen at the close of the candle that completes your setup, plus your slippage.</li>
           <li><b>Exits:</b> from the next candle on, your stop is checked before your target. A candle that touches both counts as a loss, so results lean pessimistic rather than flattering.</li>
           <li><b>No peeking:</b> the overnight high and low are only used from 09:30 New York time, and the opening range only once it has finished forming.</li>
@@ -378,7 +378,7 @@ async function loadIndex() {
     const r = await fetch("data/nasdaq/index.json", { cache: "no-cache" }); if (!r.ok) throw 0;
     INDEX = await r.json();
     const f = d => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-    $("databadge").innerHTML = `Nasdaq 100 · 5-min · ${f(INDEX.first)} → <b>${f(INDEX.last)}</b> · ${INDEX.days.toLocaleString()} days`;
+    $("databadge").innerHTML = `${INDEX.kind === "futures" ? "MNQ futures" : "Nasdaq 100"} · 5-min · ${f(INDEX.first)} → <b>${f(INDEX.last)}</b> · ${INDEX.days.toLocaleString()} days`;
     $("d-source").textContent = INDEX.source + `, from ${f(INDEX.first)} to ${f(INDEX.last)}, updated every weekday.`;
   } catch (e) { $("databadge").textContent = "Price history is being prepared. Check back shortly."; }
 }
